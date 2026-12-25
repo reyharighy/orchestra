@@ -4,7 +4,7 @@
 
 - Never run `git commit` or `git push` unless the user explicitly asks for that action in the current request. This applies even after the task is complete, checks pass, or a `.dev-history` entry has been written.
 - Completing work, fixing a bug, or creating files is not permission to commit. Leave changes in the working tree and report what changed.
-- A request to commit does not authorize a push. A request to push does not authorize creating a new commit.
+- A request to commit does not authorize a push. A request to push does not authorize creating a new commit, except for committing the pending `.dev-history` entry required before that push.
 
 ## Branching and pull requests
 
@@ -23,8 +23,10 @@
 ## Commit rules
 
 - One commit per logical change. Do not mix unrelated changes or broad refactors into a feature commit.
+- A single request may produce more than one commit when the changes separate into distinct logical concerns. Each commit must still represent one self-contained change and follow the commit message rules.
 - Stage only files belonging to the requested change. Review `git status` and `git diff --staged` before committing; never blindly stage the whole working tree.
-- Run the relevant checks (tests, lint, typecheck) before committing when they exist. If they fail, do not commit.
+- Before every commit, run the repository's checks when they exist: format, lint, tests, typecheck, and build. In `podium-web`, run `pnpm format`, `pnpm lint`, `pnpm test`, `pnpm typecheck`, and `pnpm build` (or `pnpm check`, `pnpm test`, and `pnpm build` after formatting). Fix failures and rerun; do not commit if any check fails. If a check does not exist, note that in the final report.
+- Leave files under `.dev-history/` out of commit-only requests. Stage or commit `.dev-history/` entries only when the current request explicitly asks to push; see Development history below.
 - Do not bypass hooks with `--no-verify` unless the user explicitly asks.
 - Never commit secrets, credentials, tokens, `.env` files, private keys, personal data, private URLs, dependencies, build outputs, caches, local databases, logs, or large binaries. This repository is public.
 - Never discard uncommitted or untracked user changes with commands such as `git reset --hard`, `git clean -fd`, or `git checkout --` unless the user explicitly asks.
@@ -33,6 +35,7 @@
 ## Push rules
 
 - Push only when the user explicitly asks. Push only the current feature branch to its matching branch on `origin`. Never push directly to `main`.
+- When the user asks to push, commit the pending `.dev-history/` entry for the feature first if it is not already committed, following the commit rules. Do not create any other new commit from a push-only request.
 - Never force-push `main`. Force-pushing a feature branch is allowed with `--force-with-lease`; include the reason when reporting it.
 - After any commit or push, report the branch, commit hash, and result. If the user asked only for a commit, do not push.
 
@@ -98,3 +101,4 @@ Before changing code, a coding agent must:
 - Do not create unnumbered Markdown files or subdirectories inside `.dev-history/`.
 - Do not add a feature without adding its `.dev-history` entry.
 - Do not replace living documentation with `.dev-history` entries.
+- Do not stage or commit any file in `.dev-history/` unless the current request explicitly asks to push. A commit-only request must leave `.dev-history/` changes uncommitted in the working tree. When the user asks to push, commit the feature's pending entry first as its own commit before pushing.
