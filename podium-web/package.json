@@ -6,6 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "db:push": "drizzle-kit push --force",
+    "db:studio": "drizzle-kit studio --host 127.0.0.1",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "check": "pnpm lint && pnpm typecheck && pnpm format:check",
@@ -15,7 +17,11 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.32",
+    "better-auth": "1.7.32",
+    "drizzle-orm": "0.45.4",
     "next": "16.5.3",
+    "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -25,9 +31,11 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^20",
+    "@types/pg": "8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.4.0",
+    "drizzle-kit": "0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "jsdom": "^31.3.0",
