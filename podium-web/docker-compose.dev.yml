@@ -3,6 +3,12 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
 
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    restart: unless-stopped
+
   podium-web:
     image: node:24-bookworm-slim
     build: !reset null
