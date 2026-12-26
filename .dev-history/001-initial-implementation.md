@@ -1,6 +1,6 @@
 # Podium initial implementation
 
-> **Living guide. Do not treat this file as a frozen snapshot.** This guide records the current implementation on branch `feat/auth-foundation` as of `2026-12-26`.
+> **Snapshot (frozen).** This document records the implementation on branch `feat/auth-foundation` as of `2026-12-26` and is no longer updated.
 
 - **Branch:** `feat/auth-foundation`
 - **Date:** `2026-12-26`
