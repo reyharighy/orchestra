@@ -4,6 +4,10 @@ export const PASSWORD_PLACEHOLDER = `At least ${MIN_PASSWORD_LENGTH} characters`
 export const MAX_EMAIL_LENGTH = 254;
 export const MAX_PROFILE_NAME_LENGTH = 80;
 
+const UPPERCASE_PATTERN = /\p{Lu}/u;
+const NUMBER_PATTERN = /\p{Nd}/u;
+const SYMBOL_PATTERN = /[\p{P}\p{S}]/u;
+
 export const EMAIL_VERIFICATION_TTL_SECONDS = 15 * 60;
 export const PASSWORD_RESET_TTL_SECONDS = 15 * 60;
 export const SET_PASSWORD_TTL_SECONDS = 15 * 60;
@@ -61,6 +65,44 @@ export function validateProfileName(value: unknown): string {
   return name;
 }
 
+export type PasswordRequirementId =
+  "length" | "uppercase" | "number" | "symbol";
+
+export type PasswordRequirement = {
+  id: PasswordRequirementId;
+  label: string;
+  met: boolean;
+};
+
+export function getPasswordRequirementStatus(
+  password: string,
+): Record<PasswordRequirementId, boolean> {
+  return {
+    length:
+      password.length >= MIN_PASSWORD_LENGTH &&
+      password.length <= MAX_PASSWORD_LENGTH,
+    uppercase: UPPERCASE_PATTERN.test(password),
+    number: NUMBER_PATTERN.test(password),
+    symbol: SYMBOL_PATTERN.test(password),
+  };
+}
+
+export function getPasswordRequirements(
+  password: string,
+): PasswordRequirement[] {
+  const status = getPasswordRequirementStatus(password);
+  return [
+    {
+      id: "length",
+      label: `${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters`,
+      met: status.length,
+    },
+    { id: "uppercase", label: "Uppercase letter", met: status.uppercase },
+    { id: "number", label: "Number", met: status.number },
+    { id: "symbol", label: "Symbol", met: status.symbol },
+  ];
+}
+
 export function getPasswordError(
   password: unknown,
   confirmPassword?: unknown,
@@ -74,10 +116,24 @@ export function getPasswordError(
   if (password.length > MAX_PASSWORD_LENGTH) {
     return `Password must be ${MAX_PASSWORD_LENGTH} characters or fewer.`;
   }
+  const status = getPasswordRequirementStatus(password);
+  if (!status.uppercase) {
+    return "Password must include an uppercase letter.";
+  }
+  if (!status.number) {
+    return "Password must include a number.";
+  }
+  if (!status.symbol) {
+    return "Password must include a symbol.";
+  }
   if (confirmPassword !== undefined && password !== confirmPassword) {
     return "Passwords do not match.";
   }
   return null;
+}
+
+export function isPasswordValid(password: unknown): boolean {
+  return getPasswordError(password) === null;
 }
 
 export function validatePassword(

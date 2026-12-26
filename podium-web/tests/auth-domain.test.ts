@@ -9,7 +9,10 @@ import {
   derivePlaceholderName,
   getEmailError,
   getPasswordError,
+  getPasswordRequirementStatus,
+  getPasswordRequirements,
   getProfileNameError,
+  isPasswordValid,
   normalizeEmail,
   normalizeProfileName,
   validateEmail,
@@ -71,32 +74,74 @@ describe("email credentials", () => {
 });
 
 describe("password validation", () => {
+  const minPassword = "Pass0rd!";
+  const maxPassword = `P0!${"a".repeat(MAX_PASSWORD_LENGTH - 3)}`;
+  const otherPassword = "Different1!";
+
   it("requires a password within length limits", () => {
     expect(getPasswordError("")).toBe("Password is required.");
     expect(getPasswordError(null)).toBe("Password is required.");
-    expect(getPasswordError("short")).toBe(
+    expect(getPasswordError("Short1!")).toBe(
       `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
     );
-    expect(getPasswordError("a".repeat(MAX_PASSWORD_LENGTH + 1))).toBe(
+    expect(getPasswordError(`${maxPassword}a`)).toBe(
       `Password must be ${MAX_PASSWORD_LENGTH} characters or fewer.`,
     );
   });
 
-  it("accepts boundary lengths", () => {
-    expect(getPasswordError("a".repeat(MIN_PASSWORD_LENGTH))).toBeNull();
-    expect(getPasswordError("a".repeat(MAX_PASSWORD_LENGTH))).toBeNull();
+  it("requires uppercase letters, numbers, and symbols", () => {
+    expect(getPasswordError("pass0rd!")).toBe(
+      "Password must include an uppercase letter.",
+    );
+    expect(getPasswordError("Password!")).toBe(
+      "Password must include a number.",
+    );
+    expect(getPasswordError("Password1")).toBe(
+      "Password must include a symbol.",
+    );
+  });
+
+  it("accepts boundary lengths with required characters", () => {
+    expect(minPassword).toHaveLength(MIN_PASSWORD_LENGTH);
+    expect(getPasswordError(minPassword)).toBeNull();
+    expect(maxPassword).toHaveLength(MAX_PASSWORD_LENGTH);
+    expect(getPasswordError(maxPassword)).toBeNull();
+  });
+
+  it("tracks individual password requirements", () => {
+    expect(getPasswordRequirementStatus("")).toEqual({
+      length: false,
+      uppercase: false,
+      number: false,
+      symbol: false,
+    });
+    expect(getPasswordRequirementStatus("Passw0rd")).toEqual({
+      length: true,
+      uppercase: true,
+      number: true,
+      symbol: false,
+    });
+    expect(getPasswordRequirements(minPassword)).toEqual([
+      { id: "length", label: "8–128 characters", met: true },
+      { id: "uppercase", label: "Uppercase letter", met: true },
+      { id: "number", label: "Number", met: true },
+      { id: "symbol", label: "Symbol", met: true },
+    ]);
+    expect(isPasswordValid(minPassword)).toBe(true);
+    expect(isPasswordValid("Passw0rd")).toBe(false);
   });
 
   it("checks confirmation when provided", () => {
-    expect(getPasswordError("password123", "password123")).toBeNull();
-    expect(getPasswordError("password123", "different123")).toBe(
+    expect(getPasswordError(minPassword, minPassword)).toBeNull();
+    expect(getPasswordError(minPassword, otherPassword)).toBe(
       "Passwords do not match.",
     );
   });
 
   it("throws a validation error for invalid passwords", () => {
     expect(() => validatePassword("short")).toThrow(AuthValidationError);
-    expect(validatePassword("password123", "password123")).toBe("password123");
+    expect(() => validatePassword("password1!")).toThrow(AuthValidationError);
+    expect(validatePassword(minPassword, minPassword)).toBe(minPassword);
   });
 });
 

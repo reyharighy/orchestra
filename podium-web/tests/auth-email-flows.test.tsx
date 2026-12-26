@@ -285,6 +285,9 @@ describe("ForgotPasswordForm", () => {
   });
 });
 
+const validPassword = "NewPassw0rd!";
+const validOtherPassword = "OtherPassw0rd!";
+
 function fillResetPasswords(password: string, confirmPassword = password) {
   fireEvent.change(screen.getByLabelText("New password"), {
     target: { value: password },
@@ -309,12 +312,12 @@ describe("ResetPasswordForm", () => {
     resetPassword.mockResolvedValue({ data: { status: true }, error: null });
     renderWithToast(<ResetPasswordForm token="reset-token" />);
 
-    fillResetPasswords("newpassword123");
+    fillResetPasswords(validPassword);
     submitResetPassword();
 
     await waitFor(() => {
       expect(resetPassword).toHaveBeenCalledWith({
-        newPassword: "newpassword123",
+        newPassword: validPassword,
         token: "reset-token",
       });
     });
@@ -322,15 +325,30 @@ describe("ResetPasswordForm", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("validates matching passwords before calling the API", async () => {
+  it("keeps submit disabled until password requirements are met", () => {
     renderWithToast(<ResetPasswordForm token="reset-token" />);
 
-    fillResetPasswords("newpassword123", "different123");
-    submitResetPassword();
+    fillResetPasswords("Password1", "Password1");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Passwords do not match.",
+    expect(
+      screen.getByRole("button", { name: "Save new password" }),
+    ).toBeDisabled();
+    expect(screen.getByText("Symbol").closest("li")).toHaveAttribute(
+      "data-met",
+      "false",
     );
+    expect(resetPassword).not.toHaveBeenCalled();
+  });
+
+  it("disables submit and reports mismatched passwords", () => {
+    renderWithToast(<ResetPasswordForm token="reset-token" />);
+
+    fillResetPasswords(validPassword, validOtherPassword);
+
+    expect(screen.getByText("Passwords do not match.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Save new password" }),
+    ).toBeDisabled();
     expect(resetPassword).not.toHaveBeenCalled();
   });
 
@@ -341,7 +359,7 @@ describe("ResetPasswordForm", () => {
     });
     renderWithToast(<ResetPasswordForm token="reset-token" />);
 
-    fillResetPasswords("newpassword123");
+    fillResetPasswords(validPassword);
     submitResetPassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -413,21 +431,21 @@ describe("SetPasswordForm", () => {
       <SetPasswordForm email="user@example.com" token="token-123" />,
     );
 
-    fillSignupPasswords("password123");
+    fillSignupPasswords(validPassword);
     submitSignupPassword();
 
     await waitFor(() => {
       expect(completeSignupAction).toHaveBeenCalledWith({
         email: "user@example.com",
         token: "token-123",
-        password: "password123",
-        confirmPassword: "password123",
+        password: validPassword,
+        confirmPassword: validPassword,
       });
     });
     await waitFor(() => {
       expect(signInEmail).toHaveBeenCalledWith({
         email: "user@example.com",
-        password: "password123",
+        password: validPassword,
         callbackURL: "/dashboard",
       });
     });
@@ -435,17 +453,17 @@ describe("SetPasswordForm", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("validates matching passwords before calling the action", async () => {
+  it("disables submit and reports mismatched passwords", () => {
     renderWithToast(
       <SetPasswordForm email="user@example.com" token="token-123" />,
     );
 
-    fillSignupPasswords("password123", "password456");
-    submitSignupPassword();
+    fillSignupPasswords(validPassword, validOtherPassword);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Passwords do not match.",
-    );
+    expect(screen.getByText("Passwords do not match.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Set password and continue" }),
+    ).toBeDisabled();
     expect(completeSignupAction).not.toHaveBeenCalled();
   });
 
@@ -458,7 +476,7 @@ describe("SetPasswordForm", () => {
       <SetPasswordForm email="user@example.com" token="token-123" />,
     );
 
-    fillSignupPasswords("password123");
+    fillSignupPasswords(validPassword);
     submitSignupPassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -480,7 +498,7 @@ describe("SetPasswordForm", () => {
       <SetPasswordForm email="user@example.com" token="token-123" />,
     );
 
-    fillSignupPasswords("password123");
+    fillSignupPasswords(validPassword);
     submitSignupPassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(

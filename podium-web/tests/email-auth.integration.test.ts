@@ -188,8 +188,8 @@ describeDb("email authentication with a real database", () => {
     const mismatch = await completeSignupWithPassword({
       email,
       token: sent.token,
-      password: "password123",
-      confirmPassword: "different123",
+      password: "Password1!",
+      confirmPassword: "Different1!",
     });
     expect(mismatch).toMatchObject({ status: "error", code: "validation" });
     expect(await validateSignupVerification(email, sent.token)).toBe("valid");
@@ -209,8 +209,8 @@ describeDb("email authentication with a real database", () => {
     const completed = await completeSignupWithPassword({
       email,
       token: sent.token,
-      password: "password123",
-      confirmPassword: "password123",
+      password: "Password1!",
+      confirmPassword: "Password1!",
     });
     expect(completed).toEqual({ status: "success", email });
 
@@ -234,7 +234,7 @@ describeDb("email authentication with a real database", () => {
     expect(
       await verifyPassword({
         hash: accounts[0].password ?? "",
-        password: "password123",
+        password: "Password1!",
       }),
     ).toBe(true);
     expect(
@@ -315,8 +315,8 @@ describeDb("email authentication with a real database", () => {
     const completed = await completeSignupWithPassword({
       email,
       token: sent.token,
-      password: "password123",
-      confirmPassword: "password123",
+      password: "Password1!",
+      confirmPassword: "Password1!",
     });
     expect(completed).toMatchObject({ status: "error", code: "expired" });
 
@@ -388,8 +388,8 @@ describeDb("email authentication with a real database", () => {
     const mismatch = await completeProfileSetPassword({
       userId: oauthUser.id,
       token: sent.token,
-      password: "password123",
-      confirmPassword: "different123",
+      password: "Password1!",
+      confirmPassword: "Different1!",
     });
     expect(mismatch).toMatchObject({ status: "error", code: "validation" });
     expect(
@@ -400,8 +400,8 @@ describeDb("email authentication with a real database", () => {
       await completeProfileSetPassword({
         userId: oauthUser.id,
         token: sent.token,
-        password: "password123",
-        confirmPassword: "password123",
+        password: "Password1!",
+        confirmPassword: "Password1!",
       }),
     ).toEqual({ status: "success" });
 
@@ -423,7 +423,7 @@ describeDb("email authentication with a real database", () => {
     expect(
       await verifyPassword({
         hash: credential.password ?? "",
-        password: "password123",
+        password: "Password1!",
       }),
     ).toBe(true);
 
@@ -437,8 +437,8 @@ describeDb("email authentication with a real database", () => {
     const reuse = await completeProfileSetPassword({
       userId: oauthUser.id,
       token: sent.token,
-      password: "anotherpassword",
-      confirmPassword: "anotherpassword",
+      password: "AnotherPass1!",
+      confirmPassword: "AnotherPass1!",
     });
     expect(reuse).toMatchObject({ status: "error", code: "invalid" });
   });
@@ -485,8 +485,8 @@ describeDb("email authentication with a real database", () => {
       await completeProfileSetPassword({
         userId: oauthUser.id,
         token: second.token,
-        password: "password123",
-        confirmPassword: "password123",
+        password: "Password1!",
+        confirmPassword: "Password1!",
       }),
     ).toMatchObject({ status: "error", code: "expired" });
 
@@ -549,8 +549,8 @@ describeDb("email authentication with a real database", () => {
     const completed = await completeSignupWithPassword({
       email,
       token: verificationEmail.token,
-      password: "password123",
-      confirmPassword: "password123",
+      password: "Password1!",
+      confirmPassword: "Password1!",
     });
     expect(completed.status).toBe("success");
 
@@ -606,8 +606,8 @@ describeDb("email authentication with a real database", () => {
     const completed = await completeSignupWithPassword({
       email: passwordEmail,
       token: verificationEmail.token,
-      password: "password123",
-      confirmPassword: "password123",
+      password: "Password1!",
+      confirmPassword: "Password1!",
     });
     expect(completed.status).toBe("success");
 
@@ -638,7 +638,7 @@ describeDb("email authentication with a real database", () => {
     expect(await getPasswordResetCooldown(resetUser.id)).toBe(0);
 
     await auth.api.resetPassword({
-      body: { token: resetEmail.token, newPassword: "newpassword123" },
+      body: { token: resetEmail.token, newPassword: "NewPassword1!" },
     });
 
     const [credential] = await getDb()
@@ -648,13 +648,13 @@ describeDb("email authentication with a real database", () => {
     expect(
       await verifyPassword({
         hash: credential.password ?? "",
-        password: "newpassword123",
+        password: "NewPassword1!",
       }),
     ).toBe(true);
     expect(
       await verifyPassword({
         hash: credential.password ?? "",
-        password: "password123",
+        password: "Password1!",
       }),
     ).toBe(false);
   });
@@ -667,8 +667,8 @@ describeDb("email authentication with a real database", () => {
     const completed = await completeSignupWithPassword({
       email,
       token: signupEmail.token,
-      password: "password123",
-      confirmPassword: "password123",
+      password: "Password1!",
+      confirmPassword: "Password1!",
     });
     expect(completed.status).toBe("success");
     emailProvider.clear();
@@ -732,12 +732,19 @@ describeDb("email authentication with a real database", () => {
 
     await expect(
       getAuth().api.resetPassword({
-        body: { token: firstReset.token, newPassword: "newpassword123" },
+        body: { token: secondReset.token, newPassword: "weakpassword1" },
+      }),
+    ).rejects.toThrow("Password must include an uppercase letter.");
+    expect(await validatePasswordResetToken(secondReset.token)).toBe("valid");
+
+    await expect(
+      getAuth().api.resetPassword({
+        body: { token: firstReset.token, newPassword: "NewPassword1!" },
       }),
     ).rejects.toThrow();
     await expect(
       getAuth().api.resetPassword({
-        body: { token: secondReset.token, newPassword: "newpassword123" },
+        body: { token: secondReset.token, newPassword: "NewPassword1!" },
       }),
     ).resolves.toMatchObject({ status: true });
     expect(await validatePasswordResetToken(secondReset.token)).toBe("invalid");
@@ -873,8 +880,8 @@ describeDb("email authentication with a real database", () => {
     const completed = await completeSignupWithPassword({
       email,
       token: verificationEmail.token,
-      password: "password123",
-      confirmPassword: "password123",
+      password: "Password1!",
+      confirmPassword: "Password1!",
     });
     expect(completed.status).toBe("success");
 
@@ -935,8 +942,8 @@ describeDb("email authentication with a real database", () => {
       );
     }
 
-    const sessionA = await signIn("password123");
-    const sessionB = await signIn("password123");
+    const sessionA = await signIn("Password1!");
+    const sessionB = await signIn("Password1!");
     expect(sessionA.response.status).toBe(200);
     expect(sessionB.response.status).toBe(200);
     expect(sessionA.cookie).not.toBe("");
@@ -944,9 +951,19 @@ describeDb("email authentication with a real database", () => {
     expect(await sessionFor(sessionA.cookie)).toBeTruthy();
     expect(await sessionFor(sessionB.cookie)).toBeTruthy();
 
+    const weakNewPassword = await changePassword(sessionA.cookie, {
+      currentPassword: "Password1!",
+      newPassword: "weakpassword1",
+    });
+    expect(weakNewPassword.status).toBe(400);
+    expect(await weakNewPassword.json()).toMatchObject({
+      message: "Password must include an uppercase letter.",
+    });
+    expect(await sessionFor(sessionA.cookie)).toBeTruthy();
+
     const wrongCurrent = await changePassword(sessionA.cookie, {
       currentPassword: "wrongpassword",
-      newPassword: "newpassword123",
+      newPassword: "NewPassword1!",
     });
     expect(wrongCurrent.status).toBe(400);
     expect(await wrongCurrent.json()).toMatchObject({
@@ -954,8 +971,8 @@ describeDb("email authentication with a real database", () => {
     });
 
     const changed = await changePassword(sessionA.cookie, {
-      currentPassword: "password123",
-      newPassword: "newpassword123",
+      currentPassword: "Password1!",
+      newPassword: "NewPassword1!",
     });
     expect(changed.status).toBe(200);
     const replacementCookie = responseCookieHeader(changed);
@@ -965,8 +982,8 @@ describeDb("email authentication with a real database", () => {
     expect(await sessionFor(sessionA.cookie)).toBeNull();
     expect(await sessionFor(sessionB.cookie)).toBeNull();
 
-    expect((await signIn("password123")).response.status).toBe(401);
-    expect((await signIn("newpassword123")).response.status).toBe(200);
+    expect((await signIn("Password1!")).response.status).toBe(401);
+    expect((await signIn("NewPassword1!")).response.status).toBe(200);
 
     const [changedUser] = await getDb()
       .select()
@@ -984,13 +1001,13 @@ describeDb("email authentication with a real database", () => {
     expect(
       await verifyPassword({
         hash: credential.password ?? "",
-        password: "newpassword123",
+        password: "NewPassword1!",
       }),
     ).toBe(true);
     expect(
       await verifyPassword({
         hash: credential.password ?? "",
-        password: "password123",
+        password: "Password1!",
       }),
     ).toBe(false);
   });

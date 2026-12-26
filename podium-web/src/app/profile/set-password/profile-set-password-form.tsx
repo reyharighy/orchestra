@@ -4,11 +4,17 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { PasswordInput } from "@/components/ui/password-input";
+import {
+  PasswordMatchHint,
+  PasswordRequirements,
+} from "@/components/ui/password-requirements";
 import { useToast } from "@/components/ui/toast-provider";
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   PASSWORD_PLACEHOLDER,
+  getPasswordError,
+  isPasswordValid,
 } from "@/lib/auth/credentials";
 
 import { completeProfileSetPasswordAction } from "../actions";
@@ -19,13 +25,19 @@ export function ProfileSetPasswordForm({ token }: { token: string }) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pending, setPending] = useState(false);
+  const canSubmit =
+    !pending &&
+    isPasswordValid(password) &&
+    confirmPassword.length > 0 &&
+    password === confirmPassword;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
 
-    if (password !== confirmPassword) {
-      toast.error("Passwords do not match.");
+    const passwordError = getPasswordError(password, confirmPassword);
+    if (passwordError) {
+      toast.error(passwordError);
       return;
     }
 
@@ -75,6 +87,7 @@ export function ProfileSetPasswordForm({ token }: { token: string }) {
           disabled={pending}
           placeholder={PASSWORD_PLACEHOLDER}
         />
+        <PasswordRequirements password={password} />
       </div>
 
       <div>
@@ -97,11 +110,15 @@ export function ProfileSetPasswordForm({ token }: { token: string }) {
           disabled={pending}
           placeholder="Repeat your new password"
         />
+        <PasswordMatchHint
+          password={password}
+          confirmPassword={confirmPassword}
+        />
       </div>
 
       <button
         type="submit"
-        disabled={pending}
+        disabled={!canSubmit}
         className="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
       >
         {pending ? "Saving password…" : "Set password"}

@@ -182,6 +182,10 @@ describe("SetPasswordSection", () => {
   });
 });
 
+const validNewPassword = "NewPassw0rd!";
+const validCurrentPassword = "OldPassw0rd!";
+const validOtherPassword = "OtherPassw0rd!";
+
 describe("ProfileSetPasswordForm", () => {
   beforeEach(() => {
     completeProfileSetPasswordAction.mockReset();
@@ -206,14 +210,14 @@ describe("ProfileSetPasswordForm", () => {
     });
     renderWithToast(<ProfileSetPasswordForm token="profile-token" />);
 
-    fillPasswords("password123");
+    fillPasswords(validNewPassword);
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
 
     await waitFor(() => {
       expect(completeProfileSetPasswordAction).toHaveBeenCalledWith({
         token: "profile-token",
-        password: "password123",
-        confirmPassword: "password123",
+        password: validNewPassword,
+        confirmPassword: validNewPassword,
       });
     });
     expect(push).toHaveBeenCalledWith("/profile");
@@ -223,15 +227,54 @@ describe("ProfileSetPasswordForm", () => {
     );
   });
 
-  it("checks matching passwords before calling the action", async () => {
+  it("tracks requirements and enables submit only when valid and confirmed", () => {
+    renderWithToast(<ProfileSetPasswordForm token="profile-token" />);
+    const submit = screen.getByRole("button", { name: "Set password" });
+    const requirements = screen.getByRole("list", {
+      name: "Password requirements",
+    });
+    const requirement = (label: string) =>
+      within(requirements).getByText(label).closest("li");
+
+    expect(submit).toBeDisabled();
+    expect(requirement("8–128 characters")).toHaveAttribute(
+      "data-met",
+      "false",
+    );
+    expect(requirement("Uppercase letter")).toHaveAttribute(
+      "data-met",
+      "false",
+    );
+    expect(requirement("Number")).toHaveAttribute("data-met", "false");
+    expect(requirement("Symbol")).toHaveAttribute("data-met", "false");
+
+    const newPassword = screen.getByLabelText("New password");
+    const confirmPassword = screen.getByLabelText("Confirm new password");
+
+    fireEvent.change(newPassword, { target: { value: "Passw0rd" } });
+
+    expect(requirement("8–128 characters")).toHaveAttribute("data-met", "true");
+    expect(requirement("Uppercase letter")).toHaveAttribute("data-met", "true");
+    expect(requirement("Number")).toHaveAttribute("data-met", "true");
+    expect(requirement("Symbol")).toHaveAttribute("data-met", "false");
+    expect(submit).toBeDisabled();
+
+    fireEvent.change(newPassword, { target: { value: "Passw0rd!" } });
+    expect(requirement("Symbol")).toHaveAttribute("data-met", "true");
+    expect(submit).toBeDisabled();
+
+    fireEvent.change(confirmPassword, { target: { value: "Passw0rd!" } });
+    expect(screen.getByText("Passwords match.")).toBeInTheDocument();
+    expect(submit).toBeEnabled();
+  });
+
+  it("disables submit and reports mismatched passwords", () => {
     renderWithToast(<ProfileSetPasswordForm token="profile-token" />);
 
-    fillPasswords("password123", "password456");
-    fireEvent.click(screen.getByRole("button", { name: "Set password" }));
+    fillPasswords(validNewPassword, validOtherPassword);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Passwords do not match.",
-    );
+    expect(screen.getByText("Passwords do not match.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Set password" })).toBeDisabled();
     expect(completeProfileSetPasswordAction).not.toHaveBeenCalled();
   });
 
@@ -242,7 +285,7 @@ describe("ProfileSetPasswordForm", () => {
     });
     renderWithToast(<ProfileSetPasswordForm token="profile-token" />);
 
-    fillPasswords("password123");
+    fillPasswords(validNewPassword);
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -320,13 +363,13 @@ describe("ChangePasswordForm", () => {
     changePassword.mockResolvedValue({ data: null, error: null });
     renderWithToast(<ChangePasswordForm email="user@example.com" />);
 
-    fillChangePasswords("oldpassword123", "newpassword123");
+    fillChangePasswords(validCurrentPassword, validNewPassword);
     submitChangePassword();
 
     await waitFor(() => {
       expect(changePassword).toHaveBeenCalledWith({
-        currentPassword: "oldpassword123",
-        newPassword: "newpassword123",
+        currentPassword: validCurrentPassword,
+        newPassword: validNewPassword,
         revokeOtherSessions: true,
       });
     });
@@ -341,27 +384,35 @@ describe("ChangePasswordForm", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("requires matching new passwords", async () => {
+  it("disables submit when the new passwords do not match", () => {
     renderWithToast(<ChangePasswordForm email="user@example.com" />);
 
-    fillChangePasswords("oldpassword123", "newpassword123", "different123");
-    submitChangePassword();
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Passwords do not match.",
+    fillChangePasswords(
+      validCurrentPassword,
+      validNewPassword,
+      validOtherPassword,
     );
+
+    expect(screen.getByText("Passwords do not match.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Change password" }),
+    ).toBeDisabled();
     expect(changePassword).not.toHaveBeenCalled();
   });
 
-  it("requires the new password to differ from the current password", async () => {
+  it("disables submit when the new password matches the current password", () => {
     renderWithToast(<ChangePasswordForm email="user@example.com" />);
 
-    fillChangePasswords("samepassword123", "samepassword123");
-    submitChangePassword();
+    fillChangePasswords(validCurrentPassword, validCurrentPassword);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "New password must be different from your current password.",
-    );
+    expect(
+      screen.getByText(
+        "New password must be different from your current password.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Change password" }),
+    ).toBeDisabled();
     expect(changePassword).not.toHaveBeenCalled();
   });
 
@@ -385,7 +436,7 @@ describe("ChangePasswordForm", () => {
     });
     renderWithToast(<ChangePasswordForm email="user@example.com" />);
 
-    fillChangePasswords("wrongpassword", "newpassword123");
+    fillChangePasswords("WrongPassw0rd!", validNewPassword);
     submitChangePassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -393,7 +444,7 @@ describe("ChangePasswordForm", () => {
     );
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Current password")).toHaveValue(
-      "wrongpassword",
+      "WrongPassw0rd!",
     );
   });
 
@@ -404,7 +455,7 @@ describe("ChangePasswordForm", () => {
     });
     renderWithToast(<ChangePasswordForm email="user@example.com" />);
 
-    fillChangePasswords("oldpassword123", "newpassword123");
+    fillChangePasswords(validCurrentPassword, validNewPassword);
     submitChangePassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -416,7 +467,7 @@ describe("ChangePasswordForm", () => {
     changePassword.mockRejectedValue(new Error("network"));
     renderWithToast(<ChangePasswordForm email="user@example.com" />);
 
-    fillChangePasswords("oldpassword123", "newpassword123");
+    fillChangePasswords(validCurrentPassword, validNewPassword);
     submitChangePassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(

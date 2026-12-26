@@ -5,11 +5,17 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { PasswordInput } from "@/components/ui/password-input";
+import {
+  PasswordMatchHint,
+  PasswordRequirements,
+} from "@/components/ui/password-requirements";
 import { useToast } from "@/components/ui/toast-provider";
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   PASSWORD_PLACEHOLDER,
+  getPasswordError,
+  isPasswordValid,
 } from "@/lib/auth/credentials";
 import { useEmailSendCooldown } from "@/lib/auth/use-email-send-cooldown";
 import { completeSignupAction } from "./actions";
@@ -27,13 +33,19 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pending, setPending] = useState(false);
+  const canSubmit =
+    !pending &&
+    isPasswordValid(password) &&
+    confirmPassword.length > 0 &&
+    password === confirmPassword;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
 
-    if (password !== confirmPassword) {
-      toast.error("Passwords do not match.");
+    const passwordError = getPasswordError(password, confirmPassword);
+    if (passwordError) {
+      toast.error(passwordError);
       return;
     }
 
@@ -100,6 +112,7 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
           disabled={pending}
           placeholder={PASSWORD_PLACEHOLDER}
         />
+        <PasswordRequirements password={password} />
       </div>
 
       <div>
@@ -122,11 +135,15 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
           disabled={pending}
           placeholder="Repeat your password"
         />
+        <PasswordMatchHint
+          password={password}
+          confirmPassword={confirmPassword}
+        />
       </div>
 
       <button
         type="submit"
-        disabled={pending}
+        disabled={!canSubmit}
         className="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
       >
         {pending ? "Setting password…" : "Set password and continue"}

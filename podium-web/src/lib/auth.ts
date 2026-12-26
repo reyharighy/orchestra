@@ -1,8 +1,10 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins";
 
+import { getPasswordError } from "@/lib/auth/credentials";
 import { getSocialProviderAuthConfigs } from "@/lib/auth/providers/config";
 import {
   deletePasswordResetTokensForUser,
@@ -67,6 +69,19 @@ function createAuth() {
       },
     },
     socialProviders,
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (
+          (ctx.path === "/change-password" || ctx.path === "/reset-password") &&
+          typeof ctx.body?.newPassword === "string"
+        ) {
+          const passwordError = getPasswordError(ctx.body.newPassword);
+          if (passwordError) {
+            throw new APIError("BAD_REQUEST", { message: passwordError });
+          }
+        }
+      }),
+    },
     plugins: [
       organization({
         teams: { enabled: true },

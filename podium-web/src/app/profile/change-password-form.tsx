@@ -4,11 +4,17 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { PasswordInput } from "@/components/ui/password-input";
+import {
+  PasswordMatchHint,
+  PasswordRequirements,
+} from "@/components/ui/password-requirements";
 import { useToast } from "@/components/ui/toast-provider";
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   PASSWORD_PLACEHOLDER,
+  getPasswordError,
+  isPasswordValid,
 } from "@/lib/auth/credentials";
 import { authClient } from "@/lib/auth-client";
 
@@ -32,6 +38,17 @@ export function ChangePasswordForm({ email }: { email: string }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const newPasswordValid = isPasswordValid(newPassword);
+  const passwordsMatch =
+    confirmPassword.length > 0 && newPassword === confirmPassword;
+  const sameAsCurrent =
+    currentPassword.length > 0 && newPassword === currentPassword;
+  const canSubmit =
+    !pending &&
+    currentPassword.length > 0 &&
+    newPasswordValid &&
+    passwordsMatch &&
+    !sameAsCurrent;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,8 +58,9 @@ export function ChangePasswordForm({ email }: { email: string }) {
       toast.error("Enter your current and new password.");
       return;
     }
-    if (newPassword !== confirmPassword) {
-      toast.error("Passwords do not match.");
+    const passwordError = getPasswordError(newPassword, confirmPassword);
+    if (passwordError) {
+      toast.error(passwordError);
       return;
     }
     if (newPassword === currentPassword) {
@@ -132,6 +150,12 @@ export function ChangePasswordForm({ email }: { email: string }) {
             disabled={pending}
             placeholder={PASSWORD_PLACEHOLDER}
           />
+          <PasswordRequirements password={newPassword} />
+          {sameAsCurrent ? (
+            <p className="mt-1.5 text-xs leading-5 text-rose-600">
+              New password must be different from your current password.
+            </p>
+          ) : null}
         </div>
 
         <div>
@@ -154,6 +178,10 @@ export function ChangePasswordForm({ email }: { email: string }) {
             disabled={pending}
             placeholder="Repeat your new password"
           />
+          <PasswordMatchHint
+            password={newPassword}
+            confirmPassword={confirmPassword}
+          />
         </div>
 
         <p className="text-xs leading-5 text-slate-500">
@@ -163,7 +191,7 @@ export function ChangePasswordForm({ email }: { email: string }) {
 
         <button
           type="submit"
-          disabled={pending}
+          disabled={!canSubmit}
           className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
         >
           {pending ? "Updating password…" : "Change password"}
