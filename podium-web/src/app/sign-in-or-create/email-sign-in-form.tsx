@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type Ref } from "react";
 
+import { PasswordInput } from "@/components/ui/password-input";
 import { useToast } from "@/components/ui/toast-provider";
 import { authClient } from "@/lib/auth-client";
 
@@ -79,16 +80,15 @@ export function EmailSignInForm({
             Forgot your password?
           </Link>
         </div>
-        <input
+        <PasswordInput
           id="sign-in-password"
           name="password"
-          type="password"
+          label="Password"
           autoComplete="current-password"
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           disabled={pending}
-          className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-50"
           placeholder="Your password"
         />
       </div>

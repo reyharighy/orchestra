@@ -241,6 +241,18 @@ describe("EmailSignInForm", () => {
       "We couldn't sign you in. Please try again.",
     );
   });
+
+  it("lets the user reveal and hide the password", () => {
+    renderWithToast(<EmailSignInForm email="user@example.com" />);
+    const input = screen.getByLabelText("Password");
+    expect(input).toHaveAttribute("type", "password");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(input).toHaveAttribute("type", "text");
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(input).toHaveAttribute("type", "password");
+  });
 });
 
 const email = "new@example.com";

@@ -279,6 +279,28 @@ describe("ChangePasswordForm", () => {
     sendPasswordResetLinkAction.mockReset();
   });
 
+  it("toggles visibility for each password field independently", () => {
+    renderWithToast(<ChangePasswordForm email="user@example.com" />);
+    const currentPassword = screen.getByLabelText("Current password");
+    const newPassword = screen.getByLabelText("New password");
+    const confirmPassword = screen.getByLabelText("Confirm new password");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show new password" }));
+
+    expect(newPassword).toHaveAttribute("type", "text");
+    expect(currentPassword).toHaveAttribute("type", "password");
+    expect(confirmPassword).toHaveAttribute("type", "password");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show confirm new password" }),
+    );
+
+    expect(confirmPassword).toHaveAttribute("type", "text");
+    expect(
+      screen.getByRole("button", { name: "Hide new password" }),
+    ).toBeInTheDocument();
+  });
+
   it("opens the reset dialog from the forgot-password trigger", () => {
     renderWithToast(<ChangePasswordForm email="user@example.com" />);
 

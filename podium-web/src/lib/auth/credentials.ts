@@ -1,6 +1,5 @@
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
-export const PASSWORD_LENGTH_HINT = `Use ${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`;
 export const PASSWORD_PLACEHOLDER = `At least ${MIN_PASSWORD_LENGTH} characters`;
 export const MAX_EMAIL_LENGTH = 254;
 export const MAX_PROFILE_NAME_LENGTH = 80;

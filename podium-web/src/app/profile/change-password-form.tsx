@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { PasswordInput } from "@/components/ui/password-input";
 import { useToast } from "@/components/ui/toast-provider";
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
-  PASSWORD_LENGTH_HINT,
   PASSWORD_PLACEHOLDER,
 } from "@/lib/auth/credentials";
 import { authClient } from "@/lib/auth-client";
@@ -98,17 +98,16 @@ export function ChangePasswordForm({ email }: { email: string }) {
               Forgot your password?
             </button>
           </div>
-          <input
+          <PasswordInput
             id="change-password-current"
             name="currentPassword"
-            type="password"
+            label="Current password"
             autoComplete="current-password"
             required
             maxLength={MAX_PASSWORD_LENGTH}
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
             disabled={pending}
-            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-50"
             placeholder="Your current password"
           />
         </div>
@@ -120,10 +119,10 @@ export function ChangePasswordForm({ email }: { email: string }) {
           >
             New password
           </label>
-          <input
+          <PasswordInput
             id="change-password-new"
             name="newPassword"
-            type="password"
+            label="New password"
             autoComplete="new-password"
             required
             minLength={MIN_PASSWORD_LENGTH}
@@ -131,12 +130,8 @@ export function ChangePasswordForm({ email }: { email: string }) {
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
             disabled={pending}
-            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-50"
             placeholder={PASSWORD_PLACEHOLDER}
           />
-          <p className="mt-1.5 text-xs leading-5 text-slate-500">
-            {PASSWORD_LENGTH_HINT}
-          </p>
         </div>
 
         <div>
@@ -146,10 +141,10 @@ export function ChangePasswordForm({ email }: { email: string }) {
           >
             Confirm new password
           </label>
-          <input
+          <PasswordInput
             id="change-password-confirm"
             name="confirmPassword"
-            type="password"
+            label="Confirm new password"
             autoComplete="new-password"
             required
             minLength={MIN_PASSWORD_LENGTH}
@@ -157,7 +152,6 @@ export function ChangePasswordForm({ email }: { email: string }) {
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
             disabled={pending}
-            className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-50"
             placeholder="Repeat your new password"
           />
         </div>

@@ -27,8 +27,65 @@ import type { ActionState } from "../src/app/dashboard/actions";
 import { CreateEntityForm } from "../src/app/dashboard/create-entity-form";
 import { PageToast } from "../src/components/page-toast";
 import { SignOutButton } from "../src/components/sign-out-button";
+import { PasswordInput } from "../src/components/ui/password-input";
 import { ToastProvider, useToast } from "../src/components/ui/toast-provider";
 import { formatCount } from "../src/lib/pluralize";
+
+describe("PasswordInput", () => {
+  it("toggles between masked and visible text while keeping the value", () => {
+    render(
+      <>
+        <label htmlFor="test-password">Password</label>
+        <PasswordInput
+          id="test-password"
+          name="password"
+          label="Password"
+          defaultValue="secret"
+        />
+      </>,
+    );
+
+    const input = screen.getByLabelText("Password");
+    expect(input).toHaveAttribute("type", "password");
+    expect(input).toHaveValue("secret");
+
+    const showButton = screen.getByRole("button", { name: "Show password" });
+    expect(showButton).toHaveAttribute("aria-pressed", "false");
+    expect(showButton).toHaveAttribute("aria-controls", "test-password");
+
+    fireEvent.click(showButton);
+
+    expect(input).toHaveAttribute("type", "text");
+    expect(input).toHaveValue("secret");
+    const hideButton = screen.getByRole("button", { name: "Hide password" });
+    expect(hideButton).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(hideButton);
+
+    expect(input).toHaveAttribute("type", "password");
+    expect(
+      screen.getByRole("button", { name: "Show password" }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("disables the visibility toggle when the input is disabled", () => {
+    render(
+      <>
+        <label htmlFor="disabled-password">Password</label>
+        <PasswordInput
+          id="disabled-password"
+          name="password"
+          label="Password"
+          disabled
+        />
+      </>,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Show password" }),
+    ).toBeDisabled();
+  });
+});
 
 describe("formatCount", () => {
   it("uses the singular form for one", () => {
