@@ -43,7 +43,7 @@
 
 - **Explicit request only:** Do not create, add, rename, edit, or delete any file under `.dev-history/` unless the user explicitly asks for that action in the current request.
 - Do not automatically create entries for features, fixes, refactors, tooling changes, or "completed" work. Do not create numbered entries as a side effect of implementation or verification.
-- Currently only `.dev-history/001-auth-foundation.md` is requested; keep it updated in place only when the user asks. Do not create additional numbered files unless explicitly requested.
+- Currently only `.dev-history/001-initial-implementation.md` is requested; keep it updated in place only when the user asks. Do not create additional numbered files unless explicitly requested.
 - Record only the final implemented behavior; do not include discarded experiments or approaches that were not adopted.
 - When the user does request a history file, keep it self-contained to `orchestra`, with no secrets, credentials, tokens, personal data, private URLs, or references to unrelated projects; use clear decision-focused notes and verification results.
 - Do not stage or commit `.dev-history/` files unless the user explicitly asks to commit/include them. Push alone does not authorize creating history files or commits.
