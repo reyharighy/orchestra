@@ -5,8 +5,10 @@ export type SocialProviderCredentials = {
   clientSecret: string;
 };
 
+export type SocialProviderPrompt = "select_account" | "consent" | "none";
+
 export type SocialProviderAuthConfig = SocialProviderCredentials & {
-  prompt: "select_account";
+  prompt?: SocialProviderPrompt;
 };
 
 export interface SocialProvider {

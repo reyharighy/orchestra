@@ -28,7 +28,7 @@ export function ProfileNameForm({ currentName }: { currentName: string }) {
       toast.success(result.message);
       router.refresh();
     } catch {
-      toast.error("Unable to update your profile. Please try again.");
+      toast.error("We couldn't update your profile. Please try again.");
     } finally {
       setPending(false);
     }

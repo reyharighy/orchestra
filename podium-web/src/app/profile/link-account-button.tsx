@@ -29,14 +29,11 @@ export function LinkAccountButton({
       });
 
       if (linkError) {
-        toast.error(
-          linkError.message ??
-            `Unable to link ${providerLabel}. Please try again.`,
-        );
+        toast.error(`We couldn't link ${providerLabel}. Please try again.`);
         setPending(false);
       }
     } catch {
-      toast.error(`Unable to link ${providerLabel}. Please try again.`);
+      toast.error(`We couldn't link ${providerLabel}. Please try again.`);
       setPending(false);
     }
   }

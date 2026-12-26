@@ -1,5 +1,7 @@
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
+export const PASSWORD_LENGTH_HINT = `Use ${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`;
+export const PASSWORD_PLACEHOLDER = `At least ${MIN_PASSWORD_LENGTH} characters`;
 export const MAX_EMAIL_LENGTH = 254;
 export const MAX_PROFILE_NAME_LENGTH = 80;
 
@@ -27,8 +29,8 @@ export function getEmailError(value: unknown): string | null {
 }
 
 function getNormalizedEmailError(email: string): string | null {
-  if (!email) return "Email is required.";
-  if (email.length > MAX_EMAIL_LENGTH) return "Email is too long.";
+  if (!email) return "Enter your email address.";
+  if (email.length > MAX_EMAIL_LENGTH) return "Email address is too long.";
   if (!EMAIL_PATTERN.test(email)) return "Enter a valid email address.";
   return null;
 }
@@ -46,9 +48,9 @@ export function normalizeProfileName(value: unknown): string {
 
 export function getProfileNameError(value: unknown): string | null {
   const name = normalizeProfileName(value);
-  if (!name) return "Name is required.";
+  if (!name) return "Display name is required.";
   if (name.length > MAX_PROFILE_NAME_LENGTH) {
-    return `Name must be ${MAX_PROFILE_NAME_LENGTH} characters or fewer.`;
+    return `Display name must be ${MAX_PROFILE_NAME_LENGTH} characters or fewer.`;
   }
   return null;
 }

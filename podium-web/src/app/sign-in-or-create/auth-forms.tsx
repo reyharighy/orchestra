@@ -32,7 +32,7 @@ export function AuthForms() {
     <div>
       <div
         role="tablist"
-        aria-label="Email authentication mode"
+        aria-label="Sign in or create account"
         className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
       >
         <button

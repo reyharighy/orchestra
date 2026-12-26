@@ -60,7 +60,7 @@ type EmailKind = "signup" | "profile" | "reset";
 
 const EMAIL_SUBJECTS: Record<EmailKind, string> = {
   signup: "Verify your email for Podium",
-  profile: "Confirm setting your Podium password",
+  profile: "Set a password for your Podium account",
   reset: "Reset your Podium password",
 };
 
@@ -803,7 +803,7 @@ describeDb("email authentication with a real database", () => {
     expect(emailCount("signup")).toBe(1);
   });
 
-  it("asks Google and GitHub for account selection on social sign-in", async () => {
+  it("asks configured social providers for their sign-in prompts", async () => {
     const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
     const providers = [
       {
@@ -812,6 +812,7 @@ describeDb("email authentication with a real database", () => {
           process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
         ),
         hostname: "accounts.google.com",
+        expectedPrompt: "select_account",
       },
       {
         provider: "github",
@@ -819,6 +820,15 @@ describeDb("email authentication with a real database", () => {
           process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET,
         ),
         hostname: "github.com",
+        expectedPrompt: "select_account",
+      },
+      {
+        provider: "discord",
+        configured: Boolean(
+          process.env.DISCORD_CLIENT_ID && process.env.DISCORD_CLIENT_SECRET,
+        ),
+        hostname: "discord.com",
+        expectedPrompt: "consent",
       },
     ];
 
@@ -841,7 +851,10 @@ describeDb("email authentication with a real database", () => {
       const authorizationUrl = new URL(body.url ?? "");
       expect(authorizationUrl.hostname).toBe(item.hostname);
       expect(authorizationUrl.searchParams.get("prompt")).toBe(
-        "select_account",
+        item.expectedPrompt,
+      );
+      expect(authorizationUrl.searchParams.get("redirect_uri")).toBe(
+        `${origin}/api/auth/callback/${item.provider}`,
       );
       const state = authorizationUrl.searchParams.get("state");
       expect(state).toBeTruthy();

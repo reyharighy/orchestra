@@ -69,6 +69,20 @@ beforeEach(() => {
   headersMock.mockReset();
 });
 
+const ALL_CONFIGURED = { google: true, github: true, discord: true };
+const NONE_CONFIGURED = { google: false, github: false, discord: false };
+
+function renderForgotForm(
+  configuredProviders: Record<
+    "google" | "github" | "discord",
+    boolean
+  > = ALL_CONFIGURED,
+) {
+  return renderWithToast(
+    <ForgotPasswordForm configuredProviders={configuredProviders} />,
+  );
+}
+
 describe("ForgotPasswordForm", () => {
   beforeEach(() => {
     requestForgotPasswordAction.mockReset();
@@ -84,7 +98,7 @@ describe("ForgotPasswordForm", () => {
       status: "accepted",
       retryAfterSeconds: 60,
     });
-    renderWithToast(<ForgotPasswordForm />);
+    renderForgotForm();
 
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "  User@Example.com " },
@@ -93,7 +107,7 @@ describe("ForgotPasswordForm", () => {
 
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent(
-      "If an account with a password exists for that email",
+      "If that email has an account with a password, we've sent a reset link.",
     );
     expect(status.closest("form")).toBeNull();
     expect(requestForgotPasswordAction).toHaveBeenCalledWith({
@@ -110,7 +124,7 @@ describe("ForgotPasswordForm", () => {
       status: "rate_limited",
       retryAfterSeconds: 42,
     });
-    renderWithToast(<ForgotPasswordForm />);
+    renderForgotForm();
 
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "missing@example.com" },
@@ -130,7 +144,7 @@ describe("ForgotPasswordForm", () => {
       status: "error",
       message: "Enter a valid email address.",
     });
-    renderWithToast(<ForgotPasswordForm />);
+    renderForgotForm();
 
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "user@example.com" },
@@ -147,7 +161,7 @@ describe("ForgotPasswordForm", () => {
 
   it("shows a fallback error toast when the request throws", async () => {
     requestForgotPasswordAction.mockRejectedValue(new Error("network"));
-    renderWithToast(<ForgotPasswordForm />);
+    renderForgotForm();
 
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "user@example.com" },
@@ -155,16 +169,16 @@ describe("ForgotPasswordForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Unable to send the request. Please try again.",
+      "We couldn't send the reset link. Please try again.",
     );
   });
 
-  it("keeps the form available with OAuth guidance after submitting", async () => {
+  it("keeps the form available with social sign-in guidance after submitting", async () => {
     requestForgotPasswordAction.mockResolvedValue({
       status: "accepted",
       retryAfterSeconds: 60,
     });
-    renderWithToast(<ForgotPasswordForm />);
+    renderForgotForm();
 
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "user@example.com" },
@@ -177,11 +191,59 @@ describe("ForgotPasswordForm", () => {
       screen.getByRole("button", { name: /Resend in \d+s/ }),
     ).toBeDisabled();
     expect(
-      screen.getByText(/Signed up with Google or GitHub/i),
+      screen.getByText(/Created your account with Google, GitHub, or Discord/i),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/sign-in-or-create",
+    );
+  });
+
+  it("shows only configured providers in the social sign-in guidance", () => {
+    renderForgotForm({ google: true, github: false, discord: false });
+
     expect(
-      screen.getByRole("link", { name: "Back to sign in" }),
-    ).toHaveAttribute("href", "/sign-in-or-create");
+      screen.getByText(
+        /Created your account with Google and never set a password/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/GitHub|Discord/)).not.toBeInTheDocument();
+  });
+
+  it("hides social sign-in guidance when no providers are configured", () => {
+    renderForgotForm(NONE_CONFIGURED);
+
+    expect(
+      screen.queryByText(/Created your account with/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the resend label after the cooldown finishes", async () => {
+    vi.useFakeTimers();
+    requestForgotPasswordAction.mockResolvedValue({
+      status: "accepted",
+      retryAfterSeconds: 60,
+    });
+    renderForgotForm();
+
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "user@example.com" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Resend in 60s" }),
+    ).toBeDisabled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Resend reset link" }),
+    ).toBeEnabled();
   });
 
   it("keeps the cooldown active when the email is changed", async () => {
@@ -189,7 +251,7 @@ describe("ForgotPasswordForm", () => {
       status: "accepted",
       retryAfterSeconds: 60,
     });
-    renderWithToast(<ForgotPasswordForm />);
+    renderForgotForm();
 
     const input = screen.getByLabelText("Email");
     fireEvent.change(input, { target: { value: "first@example.com" } });
@@ -212,7 +274,7 @@ describe("ForgotPasswordForm", () => {
     vi.setSystemTime(new Date("2026-12-26T00:00:00Z"));
     startEmailSendCooldown(3);
 
-    renderWithToast(<ForgotPasswordForm />);
+    renderForgotForm();
 
     expect(screen.getByRole("button", { name: "Resend in 3s" })).toBeDisabled();
 
@@ -283,7 +345,7 @@ describe("ResetPasswordForm", () => {
     submitResetPassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This reset link is invalid or expired. Use the newest reset link",
+      "This reset link is invalid or expired. Request a new one.",
     );
     expect(push).not.toHaveBeenCalled();
   });
@@ -422,7 +484,7 @@ describe("SetPasswordForm", () => {
     submitSignupPassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "automatic sign-in failed",
+      "Your password was saved, but we couldn't sign you in.",
     );
     expect(push).not.toHaveBeenCalled();
   });

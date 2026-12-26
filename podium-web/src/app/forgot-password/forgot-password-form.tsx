@@ -4,15 +4,31 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 import { useToast } from "@/components/ui/toast-provider";
+import {
+  filterConfiguredProviders,
+  formatOAuthProviderList,
+  type SocialProviderId,
+} from "@/lib/auth/providers/catalog";
 import { useEmailSendCooldown } from "@/lib/auth/use-email-send-cooldown";
+import { formatCount } from "@/lib/pluralize";
 
 import { requestForgotPasswordAction } from "./actions";
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({
+  configuredProviders,
+}: {
+  configuredProviders: Record<SocialProviderId, boolean>;
+}) {
   const toast = useToast();
   const [email, setEmail] = useState("");
   const [pending, setPending] = useState(false);
+  const [sentOnce, setSentOnce] = useState(false);
   const { active, secondsRemaining, startCooldown } = useEmailSendCooldown();
+  const providerNames = formatOAuthProviderList(
+    filterConfiguredProviders(configuredProviders).map(
+      (provider) => provider.id,
+    ),
+  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -20,7 +36,7 @@ export function ForgotPasswordForm() {
 
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail) {
-      toast.error("Email is required.");
+      toast.error("Enter your email address.");
       return;
     }
 
@@ -32,20 +48,22 @@ export function ForgotPasswordForm() {
       });
 
       if (result.status === "accepted") {
+        setSentOnce(true);
         toast.success(
-          "If an account with a password exists for that email, we've sent a reset link. It expires in 15 minutes.",
+          "If that email has an account with a password, we've sent a reset link. It expires in 15 minutes.",
         );
         startCooldown(result.retryAfterSeconds);
       } else if (result.status === "rate_limited") {
+        setSentOnce(true);
         toast.error(
-          `Please wait ${result.retryAfterSeconds} seconds before requesting another reset link.`,
+          `Please wait ${formatCount(result.retryAfterSeconds, "second")} before requesting another reset link.`,
         );
         startCooldown(result.retryAfterSeconds);
       } else {
         toast.error(result.message);
       }
     } catch {
-      toast.error("Unable to send the request. Please try again.");
+      toast.error("We couldn't send the reset link. Please try again.");
     } finally {
       setPending(false);
     }
@@ -84,23 +102,27 @@ export function ForgotPasswordForm() {
           ? "Sending reset link…"
           : active
             ? `Resend in ${secondsRemaining}s`
-            : "Send reset link"}
+            : sentOnce
+              ? "Resend reset link"
+              : "Send reset link"}
       </button>
 
       <p className="text-center text-sm text-slate-600">
-        Remembered it?{" "}
+        Remember your password?{" "}
         <Link
           href="/sign-in-or-create"
           className="font-medium text-slate-950 underline-offset-2 hover:underline"
         >
-          Back to sign in
+          Sign in
         </Link>
       </p>
 
-      <p className="text-xs leading-5 text-slate-500">
-        Signed up with Google or GitHub and never set a password? Sign in with
-        that provider, then set a password from your profile.
-      </p>
+      {providerNames ? (
+        <p className="text-xs leading-5 text-slate-500">
+          Created your account with {providerNames} and never set a password?
+          Sign in that way, then add a password from your profile.
+        </p>
+      ) : null}
     </form>
   );
 }

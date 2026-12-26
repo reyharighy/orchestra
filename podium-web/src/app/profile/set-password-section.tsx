@@ -27,7 +27,9 @@ export function SetPasswordSection() {
         toast.success(result.message);
         startCooldown(result.retryAfterSeconds);
       } catch {
-        toast.error("Unable to send the confirmation email. Please try again.");
+        toast.error(
+          "We couldn't send the confirmation email. Please try again.",
+        );
       }
     });
   }
@@ -35,8 +37,8 @@ export function SetPasswordSection() {
   return (
     <div className="space-y-3">
       <p className="text-sm leading-6 text-slate-600">
-        Password sign-in is not set for this account. You can add it after
-        confirming your email.
+        This account doesn&apos;t have a password yet. We&apos;ll email you a
+        link to confirm before you set one.
       </p>
       <button
         type="button"

@@ -44,7 +44,7 @@ function renderEmail(options: {
       "",
       options.url,
       "",
-      "If you did not request this, you can ignore this email.",
+      "If you didn't request this, you can safely ignore this email.",
     ].join("\n"),
     html: [
       '<div style="font-family: system-ui, -apple-system, Segoe UI, sans-serif; line-height: 1.5; color: #0f172a;">',
@@ -52,7 +52,7 @@ function renderEmail(options: {
       paragraphs,
       `  <p style="margin: 24px 0;"><a href="${url}" style="display: inline-block; background: #0f172a; color: #ffffff; padding: 10px 16px; border-radius: 8px; text-decoration: none;">${escapeHtml(options.buttonLabel)}</a></p>`,
       `  <p style="font-size: 13px; color: #475569;">Or open this link: <br><span style="word-break: break-all;">${url}</span></p>`,
-      '  <p style="font-size: 13px; color: #64748b;">If you did not request this, you can ignore this email.</p>',
+      '  <p style="font-size: 13px; color: #64748b;">If you didn\'t request this, you can safely ignore this email.</p>',
       "</div>",
     ].join("\n"),
   };
@@ -80,9 +80,9 @@ export function renderSignupVerificationEmail(url: string): RenderedEmail {
 
 export function renderProfileSetPasswordEmail(url: string): RenderedEmail {
   return renderEmail({
-    heading: "Confirm setting your Podium password",
+    heading: "Set a password for your Podium account",
     paragraphs: [
-      "We received a request to add password sign-in to your Podium account.",
+      "We received a request to add a password to your Podium account.",
       `Confirm your email to continue. This link expires in ${minutes(SET_PASSWORD_TTL_SECONDS)} minutes.`,
     ],
     url,

@@ -1,17 +1,14 @@
-import { GitHubIcon, GoogleIcon } from "./provider-icons";
+import { DiscordIcon, GitHubIcon, GoogleIcon } from "./provider-icons";
 
-export function ProviderIcon({
-  provider,
-  className,
-}: {
-  provider: string;
-  className?: string;
-}) {
+export function ProviderIcon({ provider }: { provider: string }) {
   if (provider === "google") {
-    return <GoogleIcon className={className} />;
+    return <GoogleIcon className="size-[18px]" />;
   }
   if (provider === "github") {
-    return <GitHubIcon className={className} />;
+    return <GitHubIcon className="size-5 text-slate-900" />;
+  }
+  if (provider === "discord") {
+    return <DiscordIcon className="size-5 text-[#5865F2]" />;
   }
   return null;
 }

@@ -74,7 +74,7 @@ export function PasswordResetDialog({
     : active
       ? `Resend in ${secondsRemaining}s`
       : sent
-        ? "Send again"
+        ? "Resend reset link"
         : "Send";
 
   return (
@@ -97,7 +97,7 @@ export function PasswordResetDialog({
           id="password-reset-dialog-title"
           className="text-lg font-semibold text-slate-950"
         >
-          Forgot current password?
+          Forgot your password?
         </h2>
 
         <div
@@ -110,8 +110,8 @@ export function PasswordResetDialog({
             link expires in 15 minutes.
           </p>
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
-            Using the reset link will sign out all active sessions, including
-            this browser. You&apos;ll then sign in again with your new password.
+            Using the link signs you out on all devices, including this browser.
+            You&apos;ll sign in again with your new password.
           </p>
         </div>
 

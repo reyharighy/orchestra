@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { useToast } from "@/components/ui/toast-provider";
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_LENGTH_HINT,
+  PASSWORD_PLACEHOLDER,
+} from "@/lib/auth/credentials";
 import { useEmailSendCooldown } from "@/lib/auth/use-email-send-cooldown";
 import { completeSignupAction } from "./actions";
 import { authClient } from "@/lib/auth-client";
@@ -55,7 +61,7 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
 
       if (signInError) {
         toast.error(
-          "Your password was set, but automatic sign-in failed. Please sign in.",
+          "Your password was saved, but we couldn't sign you in. Sign in with your new password.",
         );
         setPending(false);
         return;
@@ -64,7 +70,7 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
       router.push("/dashboard");
       router.refresh();
     } catch {
-      toast.error("Unable to set your password. Please try again.");
+      toast.error("We couldn't set your password. Please try again.");
       setPending(false);
     }
   }
@@ -87,14 +93,17 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
           type="password"
           autoComplete="new-password"
           required
-          minLength={8}
-          maxLength={128}
+          minLength={MIN_PASSWORD_LENGTH}
+          maxLength={MAX_PASSWORD_LENGTH}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           disabled={pending}
           className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-50"
-          placeholder="At least 8 characters"
+          placeholder={PASSWORD_PLACEHOLDER}
         />
+        <p className="mt-1.5 text-xs leading-5 text-slate-500">
+          {PASSWORD_LENGTH_HINT}
+        </p>
       </div>
 
       <div>
@@ -110,8 +119,8 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
           type="password"
           autoComplete="new-password"
           required
-          minLength={8}
-          maxLength={128}
+          minLength={MIN_PASSWORD_LENGTH}
+          maxLength={MAX_PASSWORD_LENGTH}
           value={confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}
           disabled={pending}

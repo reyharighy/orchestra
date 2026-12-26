@@ -1,6 +1,8 @@
 import { ProviderIcon } from "@/components/provider-icon";
 import {
   SOCIAL_PROVIDERS,
+  filterConfiguredProviders,
+  formatOAuthProviderList,
   type SocialProviderId,
 } from "@/lib/auth/providers/catalog";
 
@@ -41,7 +43,7 @@ function StatusBadge({ connected }: { connected: boolean }) {
             : "size-1.5 rounded-full bg-slate-400"
         }
       />
-      {connected ? "Connected" : "Not connected"}
+      {connected ? "Linked" : "Not linked"}
     </span>
   );
 }
@@ -50,6 +52,11 @@ export function LinkedAccounts({
   providers,
   configuredProviders,
 }: LinkedAccountsProps) {
+  const configuredProviderList = formatOAuthProviderList(
+    filterConfiguredProviders(configuredProviders).map(
+      (provider) => provider.id,
+    ),
+  );
   const knownIds = new Set<string>(SOCIAL_PROVIDERS.map(({ id }) => id));
   const rows: ProviderRow[] = [
     ...SOCIAL_PROVIDERS.map((provider) => ({
@@ -65,7 +72,7 @@ export function LinkedAccounts({
       .map((provider) => ({
         id: provider,
         label: formatProviderLabel(provider),
-        description: "OAuth sign-in",
+        description: "Linked account",
         known: false,
         connected: true,
       })),
@@ -83,7 +90,7 @@ export function LinkedAccounts({
         Linked accounts
       </h2>
       <p className="mt-1 text-sm leading-6 text-slate-600">
-        OAuth providers connected to this account.
+        Sign-in accounts linked to your Podium account.
       </p>
 
       <ul className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-100">
@@ -105,14 +112,7 @@ export function LinkedAccounts({
                   className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white"
                 >
                   {row.known ? (
-                    <ProviderIcon
-                      provider={row.id}
-                      className={
-                        row.id === "google"
-                          ? "size-[18px]"
-                          : "size-5 text-slate-900"
-                      }
-                    />
+                    <ProviderIcon provider={row.id} />
                   ) : (
                     <span className="text-[11px] font-semibold text-slate-600">
                       {row.label.slice(0, 2).toUpperCase()}
@@ -144,10 +144,12 @@ export function LinkedAccounts({
         })}
       </ul>
 
-      <p className="mt-3 text-xs leading-5 text-slate-500">
-        Link a Google or GitHub account with the same verified email as your
-        Podium account. Linked accounts cannot be removed from this page yet.
-      </p>
+      {configuredProviderList ? (
+        <p className="mt-3 text-xs leading-5 text-slate-500">
+          Link a {configuredProviderList} account with the same email as your
+          Podium account.
+        </p>
+      ) : null}
     </section>
   );
 }

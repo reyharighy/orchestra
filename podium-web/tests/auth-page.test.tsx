@@ -1,5 +1,11 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithToast } from "./render-with-toast";
 
@@ -34,6 +40,11 @@ import { EmailSignInForm } from "../src/app/sign-in-or-create/email-sign-in-form
 import { SignUpForm } from "../src/app/sign-in-or-create/sign-up-form";
 import { SignInButtons } from "../src/app/sign-in-or-create/sign-in-buttons";
 
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
+
 describe("AuthForms", () => {
   beforeEach(() => {
     signInEmail.mockReset();
@@ -65,7 +76,7 @@ describe("AuthForms", () => {
     expect(
       within(document.getElementById("auth-signup-panel")!).getByRole(
         "button",
-        { name: "Continue with email", hidden: true },
+        { name: "Send verification link", hidden: true },
       ),
     ).toBeInTheDocument();
     expect(document.getElementById("auth-signup-panel")).toHaveAttribute(
@@ -215,7 +226,7 @@ describe("EmailSignInForm", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Email and password are required.",
+      "Enter your email and password.",
     );
     expect(signInEmail).not.toHaveBeenCalled();
   });
@@ -227,7 +238,7 @@ describe("EmailSignInForm", () => {
     submitPassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Unable to sign in. Please try again.",
+      "We couldn't sign you in. Please try again.",
     );
   });
 });
@@ -253,7 +264,7 @@ describe("SignUpForm", () => {
     renderForm();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Continue with email" }),
+      screen.getByRole("button", { name: "Send verification link" }),
     );
 
     const status = await screen.findByRole("status");
@@ -262,7 +273,7 @@ describe("SignUpForm", () => {
     );
     expect(status.closest("form")).toBeNull();
     expect(
-      screen.getByText(/submit the same email again after 60 seconds/i),
+      screen.getByText(/We'll email you a verification link/i),
     ).toBeInTheDocument();
     expect(requestSignupAction).toHaveBeenCalledTimes(1);
     const formData = requestSignupAction.mock.calls[0][1] as FormData;
@@ -281,7 +292,7 @@ describe("SignUpForm", () => {
     const first = renderForm("persist@example.com");
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Continue with email" }),
+      screen.getByRole("button", { name: "Send verification link" }),
     );
     await screen.findByRole("status");
     expect(
@@ -300,12 +311,12 @@ describe("SignUpForm", () => {
     requestSignupAction.mockResolvedValue({
       status: "error",
       message:
-        "This email is already registered with Google. Sign in with Google instead.",
+        "This email is already registered with Google. Use that sign-in option instead.",
     });
     renderForm("existing@example.com");
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Continue with email" }),
+      screen.getByRole("button", { name: "Send verification link" }),
     );
 
     const alert = await screen.findByRole("alert");
@@ -315,6 +326,34 @@ describe("SignUpForm", () => {
     expect(
       screen.queryByRole("link", { name: /sign in/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows the resend verification label after the cooldown finishes", async () => {
+    vi.useFakeTimers();
+    requestSignupAction.mockResolvedValue({
+      status: "success",
+      message:
+        "Check your email for a verification link. It expires in 15 minutes.",
+    });
+    renderForm();
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Send verification link" }),
+      );
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Resend in 60s" }),
+    ).toBeDisabled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Resend verification link" }),
+    ).toBeEnabled();
   });
 
   it("shows validation or rate-limit errors returned by the action", async () => {
@@ -327,7 +366,7 @@ describe("SignUpForm", () => {
     renderForm();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Continue with email" }),
+      screen.getByRole("button", { name: "Send verification link" }),
     );
 
     await waitFor(() => {
@@ -349,26 +388,72 @@ describe("SignInButtons", () => {
     signInSocial.mockReset();
   });
 
-  it("disables providers without credentials and explains setup", () => {
+  it("hides providers without credentials", () => {
     renderWithToast(
-      <SignInButtons configured={{ google: false, github: false }} />,
+      <SignInButtons
+        configured={{ google: false, github: false, discord: false }}
+      />,
     );
 
     expect(
+      screen.queryByRole("button", { name: /continue with/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/not configured/i)).not.toBeInTheDocument();
+  });
+
+  it("shows setup guidance in development when no providers are configured", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    renderWithToast(
+      <SignInButtons
+        configured={{ google: false, github: false, discord: false }}
+      />,
+    );
+
+    expect(
+      screen.getByText(/Social sign-in is not configured yet/i),
+    ).toHaveTextContent(
+      "Add client IDs and secrets for Google, GitHub, or Discord to your environment file, then restart the app.",
+    );
+    expect(
+      screen.queryByRole("button", { name: /continue with/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides setup guidance in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    renderWithToast(
+      <SignInButtons
+        configured={{ google: false, github: false, discord: false }}
+      />,
+    );
+
+    expect(
+      screen.queryByText(/Social sign-in is not configured yet/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides setup guidance when a provider is configured", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    renderWithToast(
+      <SignInButtons
+        configured={{ google: true, github: false, discord: false }}
+      />,
+    );
+
+    expect(
+      screen.queryByText(/Social sign-in is not configured yet/i),
+    ).not.toBeInTheDocument();
+    expect(
       screen.getByRole("button", { name: /continue with google/i }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: /continue with github/i }),
-    ).toBeDisabled();
-    expect(
-      screen.getByText(/oauth is not configured yet/i),
     ).toBeInTheDocument();
   });
 
   it("starts OAuth for an enabled provider and returns to the dashboard", async () => {
     signInSocial.mockResolvedValue({ data: null, error: null });
     renderWithToast(
-      <SignInButtons configured={{ google: true, github: false }} />,
+      <SignInButtons
+        configured={{ google: true, github: false, discord: false }}
+      />,
     );
 
     const googleButton = screen.getByRole("button", {
@@ -376,8 +461,8 @@ describe("SignInButtons", () => {
     });
     expect(googleButton).toBeEnabled();
     expect(
-      screen.getByRole("button", { name: /continue with github/i }),
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: /continue with github/i }),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(googleButton);
 
@@ -389,13 +474,35 @@ describe("SignInButtons", () => {
     });
   });
 
-  it("shows the provider error when sign-in cannot start", async () => {
+  it("starts Discord OAuth when configured", async () => {
+    signInSocial.mockResolvedValue({ data: null, error: null });
+    renderWithToast(
+      <SignInButtons
+        configured={{ google: false, github: false, discord: true }}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /continue with discord/i }),
+    );
+
+    await waitFor(() => {
+      expect(signInSocial).toHaveBeenCalledWith({
+        provider: "discord",
+        callbackURL: "/dashboard",
+      });
+    });
+  });
+
+  it("shows a generic error when sign-in cannot start", async () => {
     signInSocial.mockResolvedValue({
       data: null,
       error: { message: "Provider unavailable" },
     });
     renderWithToast(
-      <SignInButtons configured={{ google: true, github: true }} />,
+      <SignInButtons
+        configured={{ google: true, github: true, discord: false }}
+      />,
     );
 
     fireEvent.click(
@@ -403,7 +510,7 @@ describe("SignInButtons", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Provider unavailable",
+      "We couldn't start sign-in. Please try again.",
     );
     expect(
       screen.getByRole("button", { name: /continue with github/i }),

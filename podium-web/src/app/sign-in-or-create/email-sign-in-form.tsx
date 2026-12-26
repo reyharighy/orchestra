@@ -7,17 +7,14 @@ import { useState, type FormEvent, type Ref } from "react";
 import { useToast } from "@/components/ui/toast-provider";
 import { authClient } from "@/lib/auth-client";
 
-function getSignInErrorMessage(error: {
-  code?: string;
-  message?: string;
-}): string {
+function getSignInErrorMessage(error: { code?: string }): string {
   if (error.code === "EMAIL_NOT_VERIFIED") {
-    return "Verify your email before signing in.";
+    return "Verify your email before signing in. You can request a new link from the Create account tab.";
   }
   if (error.code === "INVALID_EMAIL_OR_PASSWORD") {
     return "Invalid email or password.";
   }
-  return error.message ?? "Invalid email or password.";
+  return "We couldn't sign you in. Please try again.";
 }
 
 export function EmailSignInForm({
@@ -38,7 +35,7 @@ export function EmailSignInForm({
 
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail || !password) {
-      toast.error("Email and password are required.");
+      toast.error("Enter your email and password.");
       return;
     }
 
@@ -60,7 +57,7 @@ export function EmailSignInForm({
       router.push("/dashboard");
       router.refresh();
     } catch {
-      toast.error("Unable to sign in. Please try again.");
+      toast.error("We couldn't sign you in. Please try again.");
       setPending(false);
     }
   }
@@ -79,7 +76,7 @@ export function EmailSignInForm({
             href="/forgot-password"
             className="text-xs font-medium text-slate-600 underline-offset-2 hover:text-slate-950 hover:underline"
           >
-            Forgot password?
+            Forgot your password?
           </Link>
         </div>
         <input

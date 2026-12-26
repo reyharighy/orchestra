@@ -109,7 +109,7 @@ describe("ProfileNameForm", () => {
   it("shows validation errors", async () => {
     updateProfileNameAction.mockResolvedValue({
       status: "error",
-      message: "Name is required.",
+      message: "Display name is required.",
     });
     renderWithToast(<ProfileNameForm currentName="Old Name" />);
 
@@ -121,7 +121,7 @@ describe("ProfileNameForm", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Name is required.",
+      "Display name is required.",
     );
     expect(refresh).not.toHaveBeenCalled();
   });
@@ -136,7 +136,8 @@ describe("SetPasswordSection", () => {
   it("requests a confirmation link, shows success, and starts the shared countdown", async () => {
     requestSetPasswordAction.mockResolvedValue({
       status: "success",
-      message: "Confirmation link sent. Check your email.",
+      message:
+        "We sent a confirmation link to your email. It expires in 15 minutes.",
       retryAfterSeconds: 60,
     });
     renderWithToast(<SetPasswordSection />);
@@ -144,7 +145,7 @@ describe("SetPasswordSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Confirmation link sent.",
+      "We sent a confirmation link to your email.",
     );
     expect(requestSetPasswordAction).toHaveBeenCalledTimes(1);
     expect(
@@ -200,7 +201,8 @@ describe("ProfileSetPasswordForm", () => {
   it("sets the password and returns to the profile", async () => {
     completeProfileSetPasswordAction.mockResolvedValue({
       status: "success",
-      message: "Password set.",
+      message:
+        "Password saved. You can now sign in with your email and password.",
     });
     renderWithToast(<ProfileSetPasswordForm token="profile-token" />);
 
@@ -217,7 +219,7 @@ describe("ProfileSetPasswordForm", () => {
     expect(push).toHaveBeenCalledWith("/profile");
     expect(refresh).toHaveBeenCalled();
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Password set.",
+      "Password saved. You can now sign in with your email and password.",
     );
   });
 
@@ -281,7 +283,7 @@ describe("ChangePasswordForm", () => {
     renderWithToast(<ChangePasswordForm email="user@example.com" />);
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Forgot current password?" }),
+      screen.getByRole("button", { name: "Forgot your password?" }),
     );
 
     const dialog = screen.getByRole("dialog");
@@ -308,7 +310,7 @@ describe("ChangePasswordForm", () => {
     });
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent(
-      "Password updated. Other sessions have been signed out.",
+      "Password updated. You've been signed out on other devices.",
     );
     expect(status.closest("form")).toBeNull();
     expect(screen.getByLabelText("Current password")).toHaveValue("");
@@ -336,7 +338,7 @@ describe("ChangePasswordForm", () => {
     submitChangePassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "New password must be different from the current password.",
+      "New password must be different from your current password.",
     );
     expect(changePassword).not.toHaveBeenCalled();
   });
@@ -349,7 +351,7 @@ describe("ChangePasswordForm", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Current password and new password are required.",
+      "Enter your current and new password.",
     );
     expect(changePassword).not.toHaveBeenCalled();
   });
@@ -373,7 +375,7 @@ describe("ChangePasswordForm", () => {
     );
   });
 
-  it("falls back to the provider error message", async () => {
+  it("falls back to a generic error message", async () => {
     changePassword.mockResolvedValue({
       data: null,
       error: { code: "UNKNOWN", message: "Something went wrong" },
@@ -384,7 +386,7 @@ describe("ChangePasswordForm", () => {
     submitChangePassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Something went wrong",
+      "We couldn't change your password. Please try again.",
     );
   });
 
@@ -396,7 +398,7 @@ describe("ChangePasswordForm", () => {
     submitChangePassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Unable to change the password. Please try again.",
+      "We couldn't change your password. Please try again.",
     );
   });
 });
@@ -422,17 +424,17 @@ describe("PasswordResetDialog", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("shows the verified email, expiry, and session warning", () => {
+  it("shows the verified email, expiry, and device warning", () => {
     renderWithToast(
       <PasswordResetDialog email="user@example.com" open onClose={() => {}} />,
     );
 
     const dialog = screen.getByRole("dialog", {
-      name: "Forgot current password?",
+      name: "Forgot your password?",
     });
     expect(dialog).toHaveTextContent("user@example.com");
     expect(dialog).toHaveTextContent("15 minutes");
-    expect(dialog).toHaveTextContent("sign out all active sessions");
+    expect(dialog).toHaveTextContent("signs you out on all devices");
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
   });
@@ -502,7 +504,9 @@ describe("PasswordResetDialog", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(55_000);
     });
-    const resendButton = screen.getByRole("button", { name: "Send again" });
+    const resendButton = screen.getByRole("button", {
+      name: "Resend reset link",
+    });
     expect(resendButton).toBeEnabled();
 
     await act(async () => {
@@ -598,18 +602,18 @@ describe("PasswordResetDialog", () => {
   });
 });
 
-const ALL_CONFIGURED = { google: true, github: true };
-const NONE_CONFIGURED = { google: false, github: false };
+const ALL_CONFIGURED = { google: true, github: true, discord: true };
+const NONE_CONFIGURED = { google: false, github: false, discord: false };
 
 describe("LinkedAccounts", () => {
   beforeEach(() => {
     linkSocial.mockReset();
   });
 
-  it("shows connected providers without link buttons", () => {
+  it("shows linked providers without link buttons", () => {
     renderWithToast(
       <LinkedAccounts
-        providers={["github", "google"]}
+        providers={["github", "google", "discord"]}
         configuredProviders={ALL_CONFIGURED}
       />,
     );
@@ -619,12 +623,17 @@ describe("LinkedAccounts", () => {
     ).toBeInTheDocument();
     expect(
       within(screen.getByRole("listitem", { name: "Google" })).getByText(
-        "Connected",
+        "Linked",
       ),
     ).toBeInTheDocument();
     expect(
       within(screen.getByRole("listitem", { name: "GitHub" })).getByText(
-        "Connected",
+        "Linked",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("listitem", { name: "Discord" })).getByText(
+        "Linked",
       ),
     ).toBeInTheDocument();
     expect(
@@ -640,9 +649,9 @@ describe("LinkedAccounts", () => {
       <LinkedAccounts providers={[]} configuredProviders={ALL_CONFIGURED} />,
     );
 
-    for (const label of ["Google", "GitHub"]) {
+    for (const label of ["Google", "GitHub", "Discord"]) {
       const row = screen.getByRole("listitem", { name: label });
-      expect(within(row).getByText("Not connected")).toBeInTheDocument();
+      expect(within(row).getByText("Not linked")).toBeInTheDocument();
       expect(
         within(row).getByRole("button", { name: `Link ${label}` }),
       ).toBeInTheDocument();
@@ -653,7 +662,7 @@ describe("LinkedAccounts", () => {
     renderWithToast(
       <LinkedAccounts
         providers={[]}
-        configuredProviders={{ google: true, github: false }}
+        configuredProviders={{ google: true, github: false, discord: false }}
       />,
     );
 
@@ -662,10 +671,15 @@ describe("LinkedAccounts", () => {
       within(googleRow).getByRole("button", { name: "Link Google" }),
     ).toBeInTheDocument();
     const githubRow = screen.getByRole("listitem", { name: "GitHub" });
-    expect(within(githubRow).getByText("Not connected")).toBeInTheDocument();
+    expect(within(githubRow).getByText("Not linked")).toBeInTheDocument();
     expect(
       within(githubRow).queryByRole("button", { name: "Link GitHub" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Link a Google account with the same email as your Podium account\./,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("does not duplicate the password status from the password section", () => {
@@ -696,9 +710,11 @@ describe("LinkedAccounts", () => {
       screen.queryByRole("button", { name: /unlink|remove/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/cannot be removed from this page yet/i),
+      screen.queryByText(/cannot be removed from this page yet/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/same email as your Podium account/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/same verified email/i)).toBeInTheDocument();
   });
 
   it("shows no buttons when providers are not configured", () => {
@@ -707,6 +723,9 @@ describe("LinkedAccounts", () => {
     );
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/same email as your Podium account/i),
+    ).not.toBeInTheDocument();
   });
 
   it("lists additional provider ids read-only", () => {
@@ -718,8 +737,8 @@ describe("LinkedAccounts", () => {
     );
 
     const row = screen.getByRole("listitem", { name: "Saml" });
-    expect(within(row).getByText("OAuth sign-in")).toBeInTheDocument();
-    expect(within(row).getByText("Connected")).toBeInTheDocument();
+    expect(within(row).getByText("Linked account")).toBeInTheDocument();
+    expect(within(row).getByText("Linked")).toBeInTheDocument();
     expect(within(row).queryByRole("button")).not.toBeInTheDocument();
   });
 });
@@ -750,7 +769,7 @@ describe("LinkAccountButton", () => {
     ).toHaveTextContent("Redirecting…");
   });
 
-  it("shows the provider error and allows retrying", async () => {
+  it("shows a fallback error and allows retrying", async () => {
     linkSocial.mockResolvedValue({
       data: null,
       error: { message: "Provider unavailable" },
@@ -762,7 +781,7 @@ describe("LinkAccountButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "Link GitHub" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Provider unavailable",
+      "We couldn't link GitHub. Please try again.",
     );
     expect(screen.getByRole("button", { name: "Link GitHub" })).toBeEnabled();
   });
@@ -776,7 +795,7 @@ describe("LinkAccountButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "Link GitHub" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Unable to link GitHub. Please try again.",
+      "We couldn't link GitHub. Please try again.",
     );
   });
 });
@@ -797,7 +816,7 @@ describe("getLinkFeedback", () => {
     expect(getLinkFeedback({ error: "email_does_not_match" })).toEqual({
       kind: "error",
       message:
-        "That provider account uses a different email. Link a Google or GitHub account with the same email as your Podium account.",
+        "That account uses a different email. Link a Google, GitHub, or Discord account with the same email as your Podium account.",
     });
   });
 
@@ -806,14 +825,14 @@ describe("getLinkFeedback", () => {
       getLinkFeedback({ error: "account_already_linked_to_different_user" }),
     ).toMatchObject({
       kind: "error",
-      message:
-        "That provider account is already linked to another Podium account.",
+      message: "That account is already linked to another Podium account.",
     });
   });
 
   it("falls back to a generic error for other failures", () => {
-    expect(getLinkFeedback({ error: "unable_to_link_account" })).toMatchObject({
+    expect(getLinkFeedback({ error: "unable_to_link_account" })).toEqual({
       kind: "error",
+      message: "We couldn't link that account. Please try again.",
     });
     expect(getLinkFeedback({ error: "state_not_found" })).toEqual({
       kind: "error",

@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { useToast } from "@/components/ui/toast-provider";
 import {
   SOCIAL_PROVIDERS,
+  formatOAuthProviderList,
   getSocialProviderLabel,
 } from "@/lib/auth/providers/catalog";
 
@@ -23,16 +24,13 @@ function providerLabel(provider: string): string {
 
 function errorMessage(code: string): string {
   if (code === "email_does_not_match") {
-    const names = SOCIAL_PROVIDERS.map((provider) => provider.label).join(
-      " or ",
+    const names = formatOAuthProviderList(
+      SOCIAL_PROVIDERS.map((provider) => provider.id),
     );
-    return `That provider account uses a different email. Link a ${names} account with the same email as your Podium account.`;
+    return `That account uses a different email. Link a ${names} account with the same email as your Podium account.`;
   }
   if (code === "account_already_linked_to_different_user") {
-    return "That provider account is already linked to another Podium account.";
-  }
-  if (code === "unable_to_link_account") {
-    return "We couldn't link that provider account. Please try again.";
+    return "That account is already linked to another Podium account.";
   }
   return "We couldn't link that account. Please try again.";
 }

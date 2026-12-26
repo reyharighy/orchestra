@@ -53,14 +53,14 @@ describe("email credentials", () => {
   it("validates email addresses", () => {
     expect(getEmailError("user@example.com")).toBeNull();
     expect(getEmailError("  USER@EXAMPLE.COM ")).toBeNull();
-    expect(getEmailError("")).toBe("Email is required.");
+    expect(getEmailError("")).toBe("Enter your email address.");
     expect(getEmailError("not-an-email")).toBe("Enter a valid email address.");
     expect(getEmailError("user@example")).toBe("Enter a valid email address.");
     expect(getEmailError("user @example.com")).toBe(
       "Enter a valid email address.",
     );
     expect(getEmailError(`${"a".repeat(MAX_EMAIL_LENGTH)}@x.io`)).toBe(
-      "Email is too long.",
+      "Email address is too long.",
     );
   });
 
@@ -107,9 +107,9 @@ describe("profile names", () => {
   });
 
   it("validates required and length constraints", () => {
-    expect(getProfileNameError("   ")).toBe("Name is required.");
+    expect(getProfileNameError("   ")).toBe("Display name is required.");
     expect(getProfileNameError("x".repeat(MAX_PROFILE_NAME_LENGTH + 1))).toBe(
-      `Name must be ${MAX_PROFILE_NAME_LENGTH} characters or fewer.`,
+      `Display name must be ${MAX_PROFILE_NAME_LENGTH} characters or fewer.`,
     );
     expect(validateProfileName(" Ada  Lovelace ")).toBe("Ada Lovelace");
     expect(() => validateProfileName("")).toThrow(AuthValidationError);

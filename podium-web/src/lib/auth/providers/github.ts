@@ -1,10 +1,13 @@
-import { buildAccountChooserConfig, readProviderCredentials } from "./helpers";
+import {
+  buildSocialProviderAuthConfig,
+  readProviderCredentials,
+} from "./helpers";
 import type { SocialProvider } from "./types";
 
 export const githubProvider: SocialProvider = {
   id: "github",
   label: "GitHub",
-  description: "GitHub OAuth sign-in",
+  description: "Use your GitHub account to sign in.",
   clientIdEnv: "GITHUB_CLIENT_ID",
   clientSecretEnv: "GITHUB_CLIENT_SECRET",
   getAuthConfig(env) {
@@ -13,6 +16,8 @@ export const githubProvider: SocialProvider = {
       this.clientIdEnv,
       this.clientSecretEnv,
     );
-    return credentials ? buildAccountChooserConfig(credentials) : null;
+    return credentials
+      ? buildSocialProviderAuthConfig(credentials, "select_account")
+      : null;
   },
 };

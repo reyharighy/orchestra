@@ -4,21 +4,24 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { useToast } from "@/components/ui/toast-provider";
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_LENGTH_HINT,
+  PASSWORD_PLACEHOLDER,
+} from "@/lib/auth/credentials";
 import { authClient } from "@/lib/auth-client";
 
 import { PasswordResetDialog } from "./password-reset-dialog";
 
-function getChangePasswordErrorMessage(error: {
-  code?: string;
-  message?: string;
-}): string {
+function getChangePasswordErrorMessage(error: { code?: string }): string {
   if (error.code === "INVALID_PASSWORD") {
     return "Current password is incorrect.";
   }
   if (error.code === "CREDENTIAL_ACCOUNT_NOT_FOUND") {
-    return "Password sign-in is not set for this account.";
+    return "This account doesn't have a password yet.";
   }
-  return error.message ?? "Unable to change the password. Please try again.";
+  return "We couldn't change your password. Please try again.";
 }
 
 export function ChangePasswordForm({ email }: { email: string }) {
@@ -35,7 +38,7 @@ export function ChangePasswordForm({ email }: { email: string }) {
     if (pending) return;
 
     if (!currentPassword || !newPassword) {
-      toast.error("Current password and new password are required.");
+      toast.error("Enter your current and new password.");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -43,7 +46,7 @@ export function ChangePasswordForm({ email }: { email: string }) {
       return;
     }
     if (newPassword === currentPassword) {
-      toast.error("New password must be different from the current password.");
+      toast.error("New password must be different from your current password.");
       return;
     }
 
@@ -66,10 +69,12 @@ export function ChangePasswordForm({ email }: { email: string }) {
       setNewPassword("");
       setConfirmPassword("");
       setPending(false);
-      toast.success("Password updated. Other sessions have been signed out.");
+      toast.success(
+        "Password updated. You've been signed out on other devices.",
+      );
       router.refresh();
     } catch {
-      toast.error("Unable to change the password. Please try again.");
+      toast.error("We couldn't change your password. Please try again.");
       setPending(false);
     }
   }
@@ -90,7 +95,7 @@ export function ChangePasswordForm({ email }: { email: string }) {
               onClick={() => setResetDialogOpen(true)}
               className="text-xs font-medium text-slate-600 underline-offset-2 hover:text-slate-950 hover:underline"
             >
-              Forgot current password?
+              Forgot your password?
             </button>
           </div>
           <input
@@ -99,7 +104,7 @@ export function ChangePasswordForm({ email }: { email: string }) {
             type="password"
             autoComplete="current-password"
             required
-            maxLength={128}
+            maxLength={MAX_PASSWORD_LENGTH}
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
             disabled={pending}
@@ -121,14 +126,17 @@ export function ChangePasswordForm({ email }: { email: string }) {
             type="password"
             autoComplete="new-password"
             required
-            minLength={8}
-            maxLength={128}
+            minLength={MIN_PASSWORD_LENGTH}
+            maxLength={MAX_PASSWORD_LENGTH}
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
             disabled={pending}
             className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-50"
-            placeholder="At least 8 characters"
+            placeholder={PASSWORD_PLACEHOLDER}
           />
+          <p className="mt-1.5 text-xs leading-5 text-slate-500">
+            {PASSWORD_LENGTH_HINT}
+          </p>
         </div>
 
         <div>
@@ -144,8 +152,8 @@ export function ChangePasswordForm({ email }: { email: string }) {
             type="password"
             autoComplete="new-password"
             required
-            minLength={8}
-            maxLength={128}
+            minLength={MIN_PASSWORD_LENGTH}
+            maxLength={MAX_PASSWORD_LENGTH}
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
             disabled={pending}
@@ -155,8 +163,8 @@ export function ChangePasswordForm({ email }: { email: string }) {
         </div>
 
         <p className="text-xs leading-5 text-slate-500">
-          Changing your password signs out all other active sessions. This
-          browser stays signed in.
+          Changing your password signs you out on other devices. This browser
+          stays signed in.
         </p>
 
         <button

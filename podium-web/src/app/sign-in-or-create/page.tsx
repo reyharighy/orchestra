@@ -4,6 +4,10 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 
 import { BrandMark } from "@/components/brand-mark";
+import {
+  filterConfiguredProviders,
+  formatOAuthProviderList,
+} from "@/lib/auth/providers/catalog";
 import { getConfiguredSocialProviders } from "@/lib/auth/providers/config";
 import { getSession } from "@/lib/auth/session";
 
@@ -31,19 +35,33 @@ async function SignInOrCreatePanel({
     Promise.resolve(getConfiguredSocialProviders()),
   ]);
 
+  const configuredProviders = filterConfiguredProviders(providers);
+  const configuredProviderList = formatOAuthProviderList(
+    configuredProviders.map((provider) => provider.id),
+  );
+  const hasConfiguredProvider = configuredProviders.length > 0;
+
   return (
     <>
+      <p className="mb-6 mt-2 text-sm leading-6 text-slate-600">
+        {hasConfiguredProvider
+          ? `Continue with ${configuredProviderList}, or use your email to sign in or create an account.`
+          : "Use your email to sign in or create an account."}
+      </p>
+
       <ResetPasswordFeedback reset={params.reset} />
 
       <SignInButtons configured={providers} />
 
-      <div className="my-6 flex items-center gap-3">
-        <span className="h-px flex-1 bg-slate-200" />
-        <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-          or continue with email
-        </span>
-        <span className="h-px flex-1 bg-slate-200" />
-      </div>
+      {hasConfiguredProvider ? (
+        <div className="my-6 flex items-center gap-3">
+          <span className="h-px flex-1 bg-slate-200" />
+          <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            or continue with email
+          </span>
+          <span className="h-px flex-1 bg-slate-200" />
+        </div>
+      ) : null}
 
       <AuthForms />
     </>
@@ -69,20 +87,9 @@ export default function SignInOrCreatePage({
 
       <div className="flex flex-1 items-center justify-center px-4 pb-16 pt-4 sm:px-6">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="mb-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Account access
-            </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
-              Sign in or create account
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Continue with Google or GitHub, or use your email to sign in or
-              create an account. Accounts with the same verified email are
-              linked.
-            </p>
-          </div>
-
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
+            Sign in or create account
+          </h1>
           <Suspense
             fallback={
               <div

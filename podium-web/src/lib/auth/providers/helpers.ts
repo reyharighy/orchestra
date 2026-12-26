@@ -2,6 +2,7 @@ import type {
   EnvReader,
   SocialProviderAuthConfig,
   SocialProviderCredentials,
+  SocialProviderPrompt,
 } from "./types";
 
 export function readProviderCredentials(
@@ -15,12 +16,13 @@ export function readProviderCredentials(
   return { clientId, clientSecret };
 }
 
-export function buildAccountChooserConfig(
+export function buildSocialProviderAuthConfig(
   credentials: SocialProviderCredentials,
+  prompt?: SocialProviderPrompt,
 ): SocialProviderAuthConfig {
   return {
     clientId: credentials.clientId,
     clientSecret: credentials.clientSecret,
-    prompt: "select_account",
+    ...(prompt ? { prompt } : {}),
   };
 }

@@ -10,10 +10,12 @@ vi.mock("nodemailer", () => ({
 }));
 import {
   SOCIAL_PROVIDERS,
+  filterConfiguredProviders,
   formatOAuthProviderList,
   getSocialProviderLabel,
 } from "../src/lib/auth/providers/catalog";
 import { createSocialProviderRegistry } from "../src/lib/auth/providers/config";
+import { discordProvider } from "../src/lib/auth/providers/discord";
 import { githubProvider } from "../src/lib/auth/providers/github";
 import { googleProvider } from "../src/lib/auth/providers/google";
 import { createStubSocialProvider } from "../src/lib/auth/providers/testing";
@@ -39,15 +41,24 @@ function envFrom(values: Record<string, string>): EnvReader {
 }
 
 describe("social provider definitions", () => {
-  it("defines Google and GitHub metadata and always forces account selection", () => {
+  it("defines provider metadata and provider-specific sign-in prompts", () => {
     expect(SOCIAL_PROVIDERS.map((provider) => provider.id)).toEqual([
       "google",
       "github",
+      "discord",
     ]);
     expect(googleProvider.label).toBe("Google");
-    expect(googleProvider.description).toBe("Google OAuth sign-in");
+    expect(googleProvider.description).toBe(
+      "Use your Google account to sign in.",
+    );
     expect(githubProvider.label).toBe("GitHub");
-    expect(githubProvider.description).toBe("GitHub OAuth sign-in");
+    expect(githubProvider.description).toBe(
+      "Use your GitHub account to sign in.",
+    );
+    expect(discordProvider.label).toBe("Discord");
+    expect(discordProvider.description).toBe(
+      "Use your Discord account to sign in.",
+    );
 
     expect(
       googleProvider.getAuthConfig(
@@ -73,6 +84,18 @@ describe("social provider definitions", () => {
       clientSecret: "github-secret",
       prompt: "select_account",
     });
+    expect(
+      discordProvider.getAuthConfig(
+        envFrom({
+          DISCORD_CLIENT_ID: "discord-id",
+          DISCORD_CLIENT_SECRET: "discord-secret",
+        }),
+      ),
+    ).toEqual({
+      clientId: "discord-id",
+      clientSecret: "discord-secret",
+      prompt: "consent",
+    });
   });
 
   it("returns null config when either provider credential is missing", () => {
@@ -82,6 +105,9 @@ describe("social provider definitions", () => {
       ),
     ).toBeNull();
     expect(githubProvider.getAuthConfig(envFrom({}))).toBeNull();
+    expect(
+      discordProvider.getAuthConfig(envFrom({ DISCORD_CLIENT_ID: "only-id" })),
+    ).toBeNull();
   });
 
   it("uses the catalog for provider labels and provider lists", () => {
@@ -95,6 +121,16 @@ describe("social provider definitions", () => {
     expect(formatOAuthProviderList(["google", "github", "saml"])).toBe(
       "Google, GitHub, or saml",
     );
+    expect(formatOAuthProviderList(["google", "github", "discord"])).toBe(
+      "Google, GitHub, or Discord",
+    );
+    expect(
+      filterConfiguredProviders({
+        google: true,
+        github: false,
+        discord: true,
+      }).map((provider) => provider.id),
+    ).toEqual(["google", "discord"]);
   });
 });
 
@@ -206,7 +242,7 @@ describe("email rendering", () => {
     const rendered = renderProfileSetPasswordEmail(
       "https://podium.example.com/profile/set-password?token=t",
     );
-    expect(rendered.subject).toBe("Confirm setting your Podium password");
+    expect(rendered.subject).toBe("Set a password for your Podium account");
     expect(rendered.text).toContain("15 minutes");
     expect(rendered.html).toContain("profile/set-password?token=t");
   });

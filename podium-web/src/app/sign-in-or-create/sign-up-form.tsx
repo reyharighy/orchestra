@@ -44,10 +44,8 @@ export function SignUpForm({
       <input type="hidden" name="email" value={email} />
 
       <p className="text-xs leading-5 text-slate-500">
-        We&apos;ll send a verification link that expires in 15 minutes.
-        You&apos;ll set your password after verifying your email. Didn&apos;t
-        get it? You can submit the same email again after 60 seconds to resend
-        the link.
+        We&apos;ll email you a verification link. It expires in 15 minutes.
+        You&apos;ll set your password after verifying your email.
       </p>
 
       <button
@@ -59,7 +57,9 @@ export function SignUpForm({
           ? "Sending link…"
           : active
             ? `Resend in ${secondsRemaining}s`
-            : "Continue with email"}
+            : state.status === "success"
+              ? "Resend verification link"
+              : "Send verification link"}
       </button>
     </form>
   );

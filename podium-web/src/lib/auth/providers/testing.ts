@@ -1,4 +1,7 @@
-import { buildAccountChooserConfig, readProviderCredentials } from "./helpers";
+import {
+  buildSocialProviderAuthConfig,
+  readProviderCredentials,
+} from "./helpers";
 import type { EnvReader, SocialProvider } from "./types";
 
 export function createStubSocialProvider(
@@ -15,7 +18,8 @@ export function createStubSocialProvider(
   return {
     id: overrides.id,
     label,
-    description: overrides.description ?? `${label} OAuth sign-in`,
+    description:
+      overrides.description ?? `Use your ${label} account to sign in.`,
     clientIdEnv,
     clientSecretEnv,
     getAuthConfig:
@@ -26,7 +30,9 @@ export function createStubSocialProvider(
           clientIdEnv,
           clientSecretEnv,
         );
-        return credentials ? buildAccountChooserConfig(credentials) : null;
+        return credentials
+          ? buildSocialProviderAuthConfig(credentials, "select_account")
+          : null;
       }),
   };
 }
