@@ -1,6 +1,11 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 
 import {
+  buildPersonalOrganizationName,
+  getPersonalOrganizationDisplayName,
+  isPersonalOrganizationMetadata,
+} from "@/lib/auth/organization-naming";
+import {
   canCreateWorkspace,
   canWorkspace,
   getEffectiveProjectRole,
@@ -19,6 +24,7 @@ import {
   teamMember,
   workspace,
 } from "@/lib/db/schema";
+import { isUniqueViolation } from "@/lib/db/errors";
 import { slugify, validateEntityName } from "@/lib/entities";
 
 export type OrganizationRecord = typeof organization.$inferSelect;
@@ -70,22 +76,6 @@ export type ProjectAccess = {
   workspaceRole: ScopeRole | null;
   role: ScopeRole | null;
 };
-
-function isUniqueViolation(error: unknown): boolean {
-  let current: unknown = error;
-
-  for (let depth = 0; depth < 3 && current; depth += 1) {
-    if (typeof current === "object" && current !== null) {
-      const candidate = current as { code?: unknown; cause?: unknown };
-      if (candidate.code === "23505") return true;
-      current = candidate.cause;
-    } else {
-      break;
-    }
-  }
-
-  return false;
-}
 
 async function getOrgRole(
   userId: string,
@@ -172,10 +162,23 @@ export async function ensurePersonalOrganization(user: {
       .orderBy(asc(member.createdAt))
       .limit(1);
 
-    if (existing) return existing.organization;
+    if (existing) {
+      if (isPersonalOrganizationMetadata(existing.organization.metadata)) {
+        const desiredName = buildPersonalOrganizationName(user);
+        if (existing.organization.name !== desiredName) {
+          const [updated] = await tx
+            .update(organization)
+            .set({ name: desiredName })
+            .where(eq(organization.id, existing.organization.id))
+            .returning();
+          return updated ?? existing.organization;
+        }
+      }
+      return existing.organization;
+    }
 
     const now = new Date();
-    const displayName = user.name.trim() || "Personal";
+    const displayName = getPersonalOrganizationDisplayName(user);
     const base =
       slugify(displayName) ||
       slugify(user.email.split("@")[0] ?? "") ||
@@ -185,7 +188,7 @@ export async function ensurePersonalOrganization(user: {
     const id = crypto.randomUUID();
     const record: OrganizationRecord = {
       id,
-      name: `${displayName}'s Organization`,
+      name: buildPersonalOrganizationName(user),
       slug: `${base.slice(0, 36)}-${idSuffix}`,
       logo: null,
       createdAt: now,

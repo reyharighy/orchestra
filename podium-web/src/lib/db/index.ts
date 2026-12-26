@@ -1,15 +1,9 @@
-import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import * as schema from "./schema";
 
-type Database = NodePgDatabase<typeof schema>;
-
-const globalForDb = globalThis as unknown as {
-  podiumDb?: Database;
-};
-
-function createDb(): Database {
+function createDb() {
   const connectionString = process.env.DATABASE_URL;
 
   if (!connectionString) {
@@ -20,6 +14,12 @@ function createDb(): Database {
 
   return drizzle(pool, { schema });
 }
+
+export type Database = ReturnType<typeof createDb>;
+
+const globalForDb = globalThis as unknown as {
+  podiumDb?: Database;
+};
 
 export function getDb(): Database {
   globalForDb.podiumDb ??= createDb();

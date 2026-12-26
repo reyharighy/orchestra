@@ -11,8 +11,8 @@ export async function getSession() {
 export async function requireSession() {
   const session = await getSession();
 
-  if (!session) {
-    redirect("/sign-in");
+  if (!session || !session.user.emailVerified) {
+    redirect("/sign-in-or-create");
   }
 
   return session;

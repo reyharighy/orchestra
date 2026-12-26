@@ -2,6 +2,8 @@
 
 import { useActionState, useEffect, useId, useRef } from "react";
 
+import { useToast } from "@/components/ui/toast-provider";
+
 import type { ActionState } from "./actions";
 
 type CreateEntityFormProps = {
@@ -29,10 +31,12 @@ export function CreateEntityForm({
   submitLabel,
   pendingLabel,
 }: CreateEntityFormProps) {
+  const toast = useToast();
   const [state, formAction, isPending] = useActionState(action, initialState);
   const inputId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const lastHandledNonce = useRef(0);
+  const shownToastState = useRef<ActionState | null>(null);
 
   useEffect(() => {
     if (
@@ -43,6 +47,16 @@ export function CreateEntityForm({
       formRef.current?.reset();
     }
   }, [state.status, state.nonce]);
+
+  useEffect(() => {
+    if (state.status === "idle" || shownToastState.current === state) return;
+    shownToastState.current = state;
+    if (state.status === "error") {
+      toast.error(state.message);
+    } else {
+      toast.success(state.message);
+    }
+  }, [state, toast]);
 
   return (
     <form ref={formRef} action={formAction} className="space-y-2.5">
@@ -70,24 +84,6 @@ export function CreateEntityForm({
           {isPending ? pendingLabel : submitLabel}
         </button>
       </div>
-
-      {state.status === "error" ? (
-        <p
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-700"
-        >
-          {state.message}
-        </p>
-      ) : null}
-
-      {state.status === "success" ? (
-        <p
-          role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs leading-5 text-emerald-700"
-        >
-          {state.message}
-        </p>
-      ) : null}
     </form>
   );
 }

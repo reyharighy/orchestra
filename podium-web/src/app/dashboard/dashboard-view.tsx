@@ -1,6 +1,4 @@
-import { redirect } from "next/navigation";
-
-import { BrandMark } from "@/components/brand-mark";
+import { AppHeader } from "@/components/app-header";
 import {
   ensurePersonalOrganization,
   getDashboardOrganizations,
@@ -8,20 +6,10 @@ import {
   type DashboardWorkspace,
 } from "@/lib/auth/authorization";
 import { getPrimaryOrgRole } from "@/lib/auth/permissions";
-import { getSession } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 
 import { createProjectAction, createWorkspaceAction } from "./actions";
 import { CreateEntityForm } from "./create-entity-form";
-import { SignOutButton } from "./sign-out-button";
-
-function getInitials(name: string, email: string): string {
-  const source = name.trim() || email;
-  const parts = source.split(/\s+/).filter(Boolean);
-  if (parts.length > 1) {
-    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
-}
 
 function RoleBadge({ role }: { role: string }) {
   const prominent = role === "owner" || role === "admin";
@@ -190,11 +178,7 @@ function OrganizationSection({ entry }: { entry: DashboardOrganization }) {
 }
 
 export async function DashboardView() {
-  const session = await getSession();
-
-  if (!session) {
-    redirect("/sign-in");
-  }
+  const session = await requireSession();
 
   const user = session.user;
   await ensurePersonalOrganization({
@@ -206,26 +190,10 @@ export async function DashboardView() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <BrandMark href="/dashboard" />
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="hidden min-w-0 text-right sm:block">
-              <p className="truncate text-sm font-medium text-slate-900">
-                {user.name}
-              </p>
-              <p className="truncate text-xs text-slate-500">{user.email}</p>
-            </div>
-            <span
-              aria-hidden="true"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white"
-            >
-              {getInitials(user.name, user.email)}
-            </span>
-            <SignOutButton />
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        user={{ name: user.name, email: user.email }}
+        current="dashboard"
+      />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <div className="max-w-2xl">

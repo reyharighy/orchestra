@@ -2,31 +2,29 @@
 
 import { useState } from "react";
 
-import { GitHubIcon, GoogleIcon } from "@/components/provider-icons";
+import { ProviderIcon } from "@/components/provider-icon";
+import { useToast } from "@/components/ui/toast-provider";
 import { authClient } from "@/lib/auth-client";
-import type { SocialProviderId } from "@/lib/auth/providers";
-
-const providerOrder: SocialProviderId[] = ["google", "github"];
-
-const providerCopy: Record<SocialProviderId, string> = {
-  google: "Continue with Google",
-  github: "Continue with GitHub",
-};
+import {
+  SOCIAL_PROVIDERS,
+  type SocialProviderId,
+} from "@/lib/auth/providers/catalog";
 
 type SignInButtonsProps = {
   configured: Record<SocialProviderId, boolean>;
 };
 
 export function SignInButtons({ configured }: SignInButtonsProps) {
+  const toast = useToast();
   const [pendingProvider, setPendingProvider] =
     useState<SocialProviderId | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const anyConfigured = providerOrder.some((provider) => configured[provider]);
+  const anyConfigured = SOCIAL_PROVIDERS.some(
+    (provider) => configured[provider.id],
+  );
 
   async function handleSignIn(provider: SocialProviderId) {
     if (!configured[provider]) return;
 
-    setError(null);
     setPendingProvider(provider);
 
     try {
@@ -36,28 +34,28 @@ export function SignInButtons({ configured }: SignInButtonsProps) {
       });
 
       if (signInError) {
-        setError(
+        toast.error(
           signInError.message ?? "Unable to start sign-in. Please try again.",
         );
         setPendingProvider(null);
       }
     } catch {
-      setError("Unable to start sign-in. Please try again.");
+      toast.error("Unable to start sign-in. Please try again.");
       setPendingProvider(null);
     }
   }
 
   return (
     <div className="space-y-3">
-      {providerOrder.map((provider) => {
-        const enabled = configured[provider];
-        const pending = pendingProvider === provider;
+      {SOCIAL_PROVIDERS.map((provider) => {
+        const enabled = configured[provider.id];
+        const pending = pendingProvider === provider.id;
 
         return (
           <button
-            key={provider}
+            key={provider.id}
             type="button"
-            onClick={() => handleSignIn(provider)}
+            onClick={() => handleSignIn(provider.id)}
             disabled={!enabled || pendingProvider !== null}
             className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-medium text-slate-900 transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
           >
@@ -66,13 +64,16 @@ export function SignInButtons({ configured }: SignInButtonsProps) {
                 aria-hidden="true"
                 className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white"
               >
-                {provider === "google" ? (
-                  <GoogleIcon className="size-[18px]" />
-                ) : (
-                  <GitHubIcon className="size-5 text-slate-900" />
-                )}
+                <ProviderIcon
+                  provider={provider.id}
+                  className={
+                    provider.id === "google"
+                      ? "size-[18px]"
+                      : "size-5 text-slate-900"
+                  }
+                />
               </span>
-              {providerCopy[provider]}
+              Continue with {provider.label}
             </span>
             {pending ? (
               <span className="text-xs text-slate-500">Redirecting…</span>
@@ -82,15 +83,6 @@ export function SignInButtons({ configured }: SignInButtonsProps) {
           </button>
         );
       })}
-
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
-          {error}
-        </p>
-      ) : null}
 
       {!anyConfigured ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">

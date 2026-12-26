@@ -5,19 +5,14 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSessionCookie = Boolean(getSessionCookie(request));
   const isProtectedRoute =
-    pathname === "/dashboard" || pathname.startsWith("/dashboard/");
-  const isSignInRoute = pathname === "/sign-in";
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname === "/profile" ||
+    pathname.startsWith("/profile/");
 
   if (isProtectedRoute && !hasSessionCookie) {
     const url = request.nextUrl.clone();
-    url.pathname = "/sign-in";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
-
-  if (isSignInRoute && hasSessionCookie) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.pathname = "/sign-in-or-create";
     url.search = "";
     return NextResponse.redirect(url);
   }
@@ -26,5 +21,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard", "/dashboard/:path*", "/sign-in"],
+  matcher: ["/dashboard", "/dashboard/:path*", "/profile", "/profile/:path*"],
 };

@@ -3,46 +3,22 @@ import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins";
 
+import { getSocialProviderAuthConfigs } from "@/lib/auth/providers/config";
+import {
+  deletePasswordResetTokensForUser,
+  enforceLatestPasswordResetToken,
+} from "@/lib/auth/password-reset-tokens";
+import { userHasPassword } from "@/lib/auth/profile";
+import { PASSWORD_RESET_TTL_SECONDS } from "@/lib/auth/credentials";
+import { deletePendingSignupForEmail } from "@/lib/auth/email-verification";
 import { getDb } from "@/lib/db";
 import * as authSchema from "@/lib/db/auth-schema";
-
-function readEnv(name: string): string | undefined {
-  const value = process.env[name]?.trim();
-  return value ? value : undefined;
-}
-
-function createSocialProviders() {
-  const providers: {
-    google?: { clientId: string; clientSecret: string };
-    github?: { clientId: string; clientSecret: string };
-  } = {};
-
-  const googleClientId = readEnv("GOOGLE_CLIENT_ID");
-  const googleClientSecret = readEnv("GOOGLE_CLIENT_SECRET");
-  if (googleClientId && googleClientSecret) {
-    providers.google = {
-      clientId: googleClientId,
-      clientSecret: googleClientSecret,
-    };
-  }
-
-  const githubClientId = readEnv("GITHUB_CLIENT_ID");
-  const githubClientSecret = readEnv("GITHUB_CLIENT_SECRET");
-  if (githubClientId && githubClientSecret) {
-    providers.github = {
-      clientId: githubClientId,
-      clientSecret: githubClientSecret,
-    };
-  }
-
-  return providers;
-}
+import { sendPasswordResetEmail } from "@/lib/email/service";
+import { readEnv } from "@/lib/env";
 
 function createAuth() {
-  const socialProviders = createSocialProviders();
-  const trustedProviders = Object.keys(socialProviders) as Array<
-    "google" | "github"
-  >;
+  const socialProviders = getSocialProviderAuthConfigs();
+  const trustedProviders = Object.keys(socialProviders);
 
   return betterAuth({
     baseURL: readEnv("BETTER_AUTH_URL") ?? "http://localhost:3000",
@@ -57,6 +33,37 @@ function createAuth() {
       accountLinking: {
         enabled: true,
         trustedProviders,
+        allowDifferentEmails: false,
+      },
+    },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      requireEmailVerification: true,
+      resetPasswordTokenExpiresIn: PASSWORD_RESET_TTL_SECONDS,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, token }) => {
+        if (!(await userHasPassword(user.id))) {
+          await deletePasswordResetTokensForUser(user.id);
+          return;
+        }
+
+        const isLatestToken = await enforceLatestPasswordResetToken(
+          user.id,
+          token,
+        );
+        if (!isLatestToken) return;
+
+        await sendPasswordResetEmail({ to: user.email, token });
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (createdUser) => {
+            await deletePendingSignupForEmail(createdUser.email);
+          },
+        },
       },
     },
     socialProviders,

@@ -23,13 +23,13 @@ const layers = [
 export default function Home() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-950">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
+      <header className="mx-auto flex min-h-[76px] w-full max-w-5xl items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
         <BrandMark />
         <Link
-          href="/sign-in"
+          href="/sign-in-or-create"
           className="rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
         >
-          Sign in
+          Sign in or create account
         </Link>
       </header>
 
@@ -47,20 +47,6 @@ export default function Home() {
               organization to workspace to project, then orchestrate the
               pipelines and models inside it.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/sign-in"
-                className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-5 py-3 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
-              >
-                Sign in to get started
-              </Link>
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
-              >
-                Open dashboard
-              </Link>
-            </div>
           </div>
 
           <div className="mt-14 grid gap-4 sm:grid-cols-3">

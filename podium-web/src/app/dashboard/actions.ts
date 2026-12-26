@@ -30,7 +30,7 @@ async function getCurrentUserId(): Promise<string | null> {
   const session = await getAuth().api.getSession({
     headers: await headers(),
   });
-  return session?.user.id ?? null;
+  return session?.user.emailVerified ? session.user.id : null;
 }
 
 export async function createWorkspaceAction(
