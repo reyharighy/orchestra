@@ -27,7 +27,7 @@ async function ProfileSetPasswordContent({
       <>
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Email confirmed
+            Password setup
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
             Set your password
@@ -35,7 +35,7 @@ async function ProfileSetPasswordContent({
           <p className="mt-2 text-sm leading-6 text-slate-600">
             Choose a password for{" "}
             <span className="font-medium">{session.user.email}</span>. You can
-            then sign in with your email and password.
+            then sign in with it.
           </p>
         </div>
         <ProfileSetPasswordForm token={token} />
@@ -53,7 +53,9 @@ async function ProfileSetPasswordContent({
       <PageToast kind="error" message={message} />
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
-          Unable to confirm email
+          {status === "expired"
+            ? "Confirmation link expired"
+            : "Confirmation link invalid"}
         </h1>
       </div>
       <Link

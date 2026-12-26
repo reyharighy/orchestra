@@ -28,6 +28,18 @@ import { CreateEntityForm } from "../src/app/dashboard/create-entity-form";
 import { PageToast } from "../src/components/page-toast";
 import { SignOutButton } from "../src/components/sign-out-button";
 import { ToastProvider, useToast } from "../src/components/ui/toast-provider";
+import { formatCount } from "../src/lib/pluralize";
+
+describe("formatCount", () => {
+  it("uses the singular form for one", () => {
+    expect(formatCount(1, "second")).toBe("1 second");
+  });
+
+  it("uses the plural form for other counts", () => {
+    expect(formatCount(0, "second")).toBe("0 seconds");
+    expect(formatCount(42, "second")).toBe("42 seconds");
+  });
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -40,7 +52,7 @@ describe("Home", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /run your ml workflows from one podium/i,
+        name: /run your ml workflows from one place/i,
       }),
     ).toBeInTheDocument();
 
@@ -170,7 +182,9 @@ describe("SignOutButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Provider unavailable");
+    expect(alert).toHaveTextContent(
+      "We couldn't sign you out. Please try again.",
+    );
     expect(alert.closest("header")).toBeNull();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();
   });
@@ -182,7 +196,7 @@ describe("SignOutButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Unable to sign out.",
+      "We couldn't sign you out. Please try again.",
     );
   });
 });

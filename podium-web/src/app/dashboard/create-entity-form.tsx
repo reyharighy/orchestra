@@ -61,7 +61,10 @@ export function CreateEntityForm({
   return (
     <form ref={formRef} action={formAction} className="space-y-2.5">
       <input type="hidden" name={hiddenField} value={hiddenValue} />
-      <label htmlFor={inputId} className="sr-only">
+      <label
+        htmlFor={inputId}
+        className="block text-xs font-medium text-slate-700"
+      >
         {label}
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">

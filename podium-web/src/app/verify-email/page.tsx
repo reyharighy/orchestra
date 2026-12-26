@@ -46,7 +46,7 @@ async function VerifyEmailContent({
 
   const message =
     status === "expired"
-      ? "This verification link has expired. Request a new one from sign up."
+      ? "This verification link has expired. Request a new one."
       : status === "already_registered"
         ? "This email is already registered. Sign in instead."
         : "This verification link is invalid.";

@@ -4,6 +4,7 @@ import { AuthValidationError } from "@/lib/auth/credentials";
 import { getRequestClientKey } from "@/lib/auth/request-client-key";
 import { formatOAuthProviderList } from "@/lib/auth/providers/catalog";
 import { requestSignupVerification } from "@/lib/auth/email-verification";
+import { formatCount } from "@/lib/pluralize";
 
 export type SignupActionState = {
   status: "idle" | "success" | "error";
@@ -32,18 +33,19 @@ export async function requestSignupAction(
         const providerList = formatOAuthProviderList(result.providers);
         return {
           status: "error",
-          message: `This email is already registered with ${providerList}. Sign in with ${providerList} instead.`,
+          message: `This email is already registered with ${providerList}. Use that sign-in option instead.`,
         };
       }
       case "existing_password":
         return {
           status: "error",
-          message: "This email is already registered. Sign in instead.",
+          message:
+            "An account with this email already exists. Sign in instead.",
         };
       case "rate_limited":
         return {
           status: "error",
-          message: `Please wait ${result.retryAfterSeconds} seconds before requesting another verification email.`,
+          message: `Please wait ${formatCount(result.retryAfterSeconds, "second")} before requesting another verification email.`,
           retryAfterSeconds: result.retryAfterSeconds,
         };
       case "send_failed":

@@ -52,22 +52,18 @@ async function ProfileContent({
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Account
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
             Profile
           </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Manage your display name and how you sign in to Podium.
-          </p>
         </div>
 
         <div className="mt-8 space-y-4">
           <LinkFeedback linked={params.linked} error={params.error} />
 
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-            <h2 className="text-base font-semibold text-slate-950">Account</h2>
+            <h2 className="text-base font-semibold text-slate-950">
+              Profile details
+            </h2>
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex flex-wrap gap-x-2">
                 <dt className="font-medium text-slate-500">Email</dt>

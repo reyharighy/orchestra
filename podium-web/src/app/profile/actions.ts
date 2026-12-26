@@ -20,6 +20,7 @@ import {
   userHasPassword,
 } from "@/lib/auth/profile";
 import { getSession } from "@/lib/auth/session";
+import { formatCount } from "@/lib/pluralize";
 
 export type ProfileActionResult = {
   status: "success" | "error";
@@ -77,20 +78,23 @@ export async function requestSetPasswordAction(): Promise<ProfileActionResult> {
       return {
         status: "success",
         message:
-          "Confirmation link sent. Check your email. It expires in 15 minutes.",
+          "We sent a confirmation link to your email. It expires in 15 minutes.",
         retryAfterSeconds: EMAIL_RESEND_COOLDOWN_SECONDS,
       };
     case "already_set":
       return {
         status: "error",
-        message: "Password sign-in is already active for this account.",
+        message: "This account already has a password.",
       };
     case "not_found":
-      return { status: "error", message: "Account not found." };
+      return {
+        status: "error",
+        message: "We couldn't find your account. Please sign in again.",
+      };
     case "rate_limited":
       return {
         status: "error",
-        message: `Please wait ${result.retryAfterSeconds} seconds before requesting another confirmation email.`,
+        message: `Please wait ${formatCount(result.retryAfterSeconds, "second")} before requesting another confirmation email.`,
         retryAfterSeconds: result.retryAfterSeconds,
       };
     case "send_failed":
@@ -114,7 +118,7 @@ export async function sendPasswordResetLinkAction(): Promise<SendPasswordResetLi
   if (!(await userHasPassword(userId))) {
     return {
       status: "error",
-      message: "Password sign-in is not active for this account.",
+      message: "This account doesn't have a password yet.",
     };
   }
 
@@ -123,7 +127,7 @@ export async function sendPasswordResetLinkAction(): Promise<SendPasswordResetLi
   if (cooldown.status === "rate_limited") {
     return {
       status: "error",
-      message: `Please wait ${cooldown.retryAfterSeconds} seconds before requesting another reset link.`,
+      message: `Please wait ${formatCount(cooldown.retryAfterSeconds, "second")} before requesting another reset link.`,
       retryAfterSeconds: cooldown.retryAfterSeconds,
     };
   }
@@ -133,7 +137,7 @@ export async function sendPasswordResetLinkAction(): Promise<SendPasswordResetLi
     await releaseEmailSendClientCooldown(clientKey, cooldown.markerId);
     return {
       status: "error",
-      message: `A reset link was already requested. Please wait ${remaining} seconds before sending another.`,
+      message: `A reset link was just requested. You can send another in ${formatCount(remaining, "second")}.`,
       retryAfterSeconds: remaining,
     };
   }
@@ -180,7 +184,11 @@ export async function completeProfileSetPasswordAction(input: {
 
   if (result.status === "success") {
     revalidatePath("/profile");
-    return { status: "success", message: "Password set." };
+    return {
+      status: "success",
+      message:
+        "Password saved. You can now sign in with your email and password.",
+    };
   }
 
   return { status: "error", message: result.message };

@@ -22,7 +22,7 @@ export async function requestForgotPasswordAction(input: {
     console.error("Failed to request password reset", error);
     return {
       status: "error",
-      message: "Unable to send the request. Please try again.",
+      message: "We couldn't send the reset link. Please try again.",
     };
   }
 }

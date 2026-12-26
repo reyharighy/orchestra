@@ -6,17 +6,16 @@ const layers = [
   {
     name: "Organization",
     description:
-      "Your top-level tenant: members, teams, roles, and future billing and audit settings.",
+      "Your company or personal account, with members, teams, and roles.",
   },
   {
     name: "Workspace",
     description:
-      "A collaboration boundary for a team or environment that groups related projects.",
+      "A place to group related projects for a team, environment, or area of work.",
   },
   {
     name: "Project",
-    description:
-      "Where pipelines, runs, models, datasets, and deployments will live.",
+    description: "Your pipelines, runs, models, datasets, and deployments.",
   },
 ];
 
@@ -36,16 +35,12 @@ export default function Home() {
       <main className="flex-1">
         <section className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8 sm:px-6 sm:pt-16 lg:px-8">
           <div className="max-w-2xl">
-            <p className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 shadow-sm">
-              Orchestra control plane
-            </p>
             <h1 className="mt-5 text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">
-              Run your ML workflows from one podium.
+              Run your ML workflows from one place.
             </h1>
             <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
-              Podium is the web control plane for Orchestra. Organize work from
-              organization to workspace to project, then orchestrate the
-              pipelines and models inside it.
+              Podium is the web app for Orchestra. Organize your work into
+              organizations, workspaces, and projects.
             </p>
           </div>
 
@@ -73,7 +68,6 @@ export default function Home() {
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <span>Podium · Orchestra</span>
-          <span>Organization → Workspace → Project</span>
         </div>
       </footer>
     </div>

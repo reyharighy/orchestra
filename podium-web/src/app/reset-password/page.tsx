@@ -51,7 +51,7 @@ async function ResetPasswordContent({
           message={
             expired
               ? "This reset link has expired. Request a new one."
-              : "This reset link is invalid. Use the newest reset link from your email, or request a new one."
+              : "This reset link is invalid. Request a new one."
           }
         />
         <div>
@@ -80,7 +80,7 @@ async function ResetPasswordContent({
         </h1>
         <p className="mt-2 text-sm leading-6 text-slate-600">
           This link expires 15 minutes after it was requested. Resetting your
-          password signs out other active sessions.
+          password signs you out on all devices.
         </p>
       </div>
       <ResetPasswordForm token={token} />

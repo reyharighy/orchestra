@@ -389,7 +389,7 @@ export async function completeProfileSetPassword(input: {
       return {
         status: "error",
         code: "already_set",
-        message: "A password is already set for this account.",
+        message: "This account already has a password.",
       };
     }
 

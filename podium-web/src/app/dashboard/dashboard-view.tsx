@@ -7,6 +7,7 @@ import {
 } from "@/lib/auth/authorization";
 import { getPrimaryOrgRole } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/session";
+import { formatCount } from "@/lib/pluralize";
 
 import { createProjectAction, createWorkspaceAction } from "./actions";
 import { CreateEntityForm } from "./create-entity-form";
@@ -41,16 +42,13 @@ function WorkspaceCard({ entry }: { entry: DashboardWorkspace }) {
               <RoleBadge role={role} />
             ) : (
               <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                Granted
+                Project access
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Workspace · /{workspace.slug}
-          </p>
         </div>
         <span className="text-xs text-slate-500">
-          {projects.length} {projects.length === 1 ? "project" : "projects"}
+          {formatCount(projects.length, "project")}
         </span>
       </div>
 
@@ -69,9 +67,6 @@ function WorkspaceCard({ entry }: { entry: DashboardWorkspace }) {
                 <p className="truncate text-sm font-medium text-slate-800">
                   {project.name}
                 </p>
-                <p className="truncate text-xs text-slate-500">
-                  /{project.slug}
-                </p>
               </div>
               {projectRole ? <RoleBadge role={projectRole} /> : null}
             </li>
@@ -84,8 +79,8 @@ function WorkspaceCard({ entry }: { entry: DashboardWorkspace }) {
           action={createProjectAction}
           hiddenField="workspaceId"
           hiddenValue={workspace.id}
-          label={`Project name in ${workspace.name}`}
-          placeholder="Add a project…"
+          label="New project name"
+          placeholder="Project name"
           submitLabel="Create project"
           pendingLabel="Creating…"
         />
@@ -114,13 +109,9 @@ function OrganizationSection({ entry }: { entry: DashboardOrganization }) {
             </h2>
             <RoleBadge role={primaryRole} />
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            Organization · /{organization.slug}
-          </p>
         </div>
         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-          {workspaces.length}{" "}
-          {workspaces.length === 1 ? "workspace" : "workspaces"}
+          {formatCount(workspaces.length, "workspace")}
         </span>
       </div>
 
@@ -130,15 +121,15 @@ function OrganizationSection({ entry }: { entry: DashboardOrganization }) {
             Create your first workspace
           </h3>
           <p className="mt-1 text-sm text-slate-600">
-            Workspaces group projects for a team, environment, or area of work.
+            Workspaces group related projects.
           </p>
           <div className="mt-4">
             <CreateEntityForm
               action={createWorkspaceAction}
               hiddenField="organizationId"
               hiddenValue={organization.id}
-              label={`Workspace name in ${organization.name}`}
-              placeholder="e.g. Research"
+              label="New workspace name"
+              placeholder="Workspace name"
               submitLabel="Create workspace"
               pendingLabel="Creating…"
             />
@@ -164,8 +155,8 @@ function OrganizationSection({ entry }: { entry: DashboardOrganization }) {
                 action={createWorkspaceAction}
                 hiddenField="organizationId"
                 hiddenValue={organization.id}
-                label={`Workspace name in ${organization.name}`}
-                placeholder="e.g. Production"
+                label="New workspace name"
+                placeholder="Workspace name"
                 submitLabel="Create workspace"
                 pendingLabel="Creating…"
               />
@@ -197,15 +188,11 @@ export async function DashboardView() {
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Control plane
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
             Workspaces &amp; projects
           </h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            Every account starts with a personal organization. Create workspaces
-            to group projects, then add projects inside each workspace.
+            Create a workspace to group related projects.
           </p>
         </div>
 

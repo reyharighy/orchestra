@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Podium · Orchestra",
-  description: "Podium is the web control plane for Orchestra.",
+  description: "Podium is the web app for Orchestra.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -302,7 +302,7 @@ export async function createWorkspaceForUser(
   const orgRole = await getOrgRole(userId, organizationId);
 
   if (!orgRole) {
-    throw new AuthorizationError("You are not a member of this organization.");
+    throw new AuthorizationError("You don't have access to this organization.");
   }
 
   if (!canCreateWorkspace(orgRole)) {
@@ -344,12 +344,12 @@ export async function createProjectForUser(
   const access = await getWorkspaceAccess(userId, workspaceId);
 
   if (!access) {
-    throw new AuthorizationError("You do not have access to this workspace.");
+    throw new AuthorizationError("You don't have access to this workspace.");
   }
 
   if (!canWorkspace(access.role, "create_project")) {
     throw new AuthorizationError(
-      "You do not have permission to create projects in this workspace.",
+      "You don't have permission to create projects in this workspace.",
     );
   }
 

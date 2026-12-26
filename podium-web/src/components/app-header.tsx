@@ -31,7 +31,7 @@ export function AppHeader({
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex items-center gap-4">
           <BrandMark href="/dashboard" />
-          <nav aria-label="Primary" className="flex items-center gap-1">
+          <nav aria-label="Main" className="flex items-center gap-1">
             <Link
               href="/dashboard"
               aria-current={current === "dashboard" ? "page" : undefined}

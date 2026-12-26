@@ -44,7 +44,9 @@ export async function createWorkspaceAction(
 
   const organizationId = formData.get("organizationId");
   if (typeof organizationId !== "string" || !organizationId) {
-    return errorState("Missing organization.");
+    return errorState(
+      "This form is out of date. Refresh the page and try again.",
+    );
   }
 
   try {
@@ -78,7 +80,9 @@ export async function createProjectAction(
 
   const workspaceId = formData.get("workspaceId");
   if (typeof workspaceId !== "string" || !workspaceId) {
-    return errorState("Missing workspace.");
+    return errorState(
+      "This form is out of date. Refresh the page and try again.",
+    );
   }
 
   try {

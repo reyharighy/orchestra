@@ -18,7 +18,7 @@ export function SignOutButton() {
       const { error: signOutError } = await authClient.signOut();
 
       if (signOutError) {
-        toast.error(signOutError.message ?? "Unable to sign out.");
+        toast.error("We couldn't sign you out. Please try again.");
         setIsPending(false);
         return;
       }
@@ -26,7 +26,7 @@ export function SignOutButton() {
       router.push("/sign-in-or-create");
       router.refresh();
     } catch {
-      toast.error("Unable to sign out.");
+      toast.error("We couldn't sign you out. Please try again.");
       setIsPending(false);
     }
   }

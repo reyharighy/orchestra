@@ -265,7 +265,7 @@ export async function completeSignupWithPassword(input: {
         return {
           status: "error",
           code: "already_registered",
-          message: "This email is already registered. Please sign in.",
+          message: "This email is already registered. Sign in instead.",
         };
       }
 
@@ -294,8 +294,7 @@ export async function completeSignupWithPassword(input: {
         return {
           status: "error",
           code: "expired",
-          message:
-            "This verification link has expired. Request a new one from sign up.",
+          message: "This verification link has expired. Request a new one.",
         };
       }
 
@@ -337,7 +336,7 @@ export async function completeSignupWithPassword(input: {
       return {
         status: "error",
         code: "already_registered",
-        message: "This email is already registered. Please sign in.",
+        message: "This email is already registered. Sign in instead.",
       };
     }
     throw error;
