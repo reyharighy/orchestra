@@ -453,6 +453,33 @@ describe("SetPasswordForm", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it("returns to the callback URL after setting a password and signing in", async () => {
+    completeSignupAction.mockResolvedValue({
+      status: "success",
+      email: "user@example.com",
+    });
+    signInEmail.mockResolvedValue({ data: null, error: null });
+    renderWithToast(
+      <SetPasswordForm
+        email="user@example.com"
+        token="token-123"
+        callbackURL="/invitations/token-1"
+      />,
+    );
+
+    fillSignupPasswords(validPassword);
+    submitSignupPassword();
+
+    await waitFor(() => {
+      expect(signInEmail).toHaveBeenCalledWith({
+        email: "user@example.com",
+        password: validPassword,
+        callbackURL: "/invitations/token-1",
+      });
+    });
+    expect(push).toHaveBeenCalledWith("/invitations/token-1");
+  });
+
   it("disables submit and reports mismatched passwords", () => {
     renderWithToast(
       <SetPasswordForm email="user@example.com" token="token-123" />,
@@ -470,7 +497,8 @@ describe("SetPasswordForm", () => {
   it("shows domain errors from the completion action", async () => {
     completeSignupAction.mockResolvedValue({
       status: "error",
-      message: "This verification link has expired.",
+      message:
+        "This verification link is invalid or has expired. Request a new one.",
     });
     renderWithToast(
       <SetPasswordForm email="user@example.com" token="token-123" />,
@@ -480,7 +508,7 @@ describe("SetPasswordForm", () => {
     submitSignupPassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This verification link has expired.",
+      "This verification link is invalid or has expired.",
     );
     expect(signInEmail).not.toHaveBeenCalled();
   });

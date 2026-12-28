@@ -15,9 +15,11 @@ const initialState: SignupActionState = {
 export function SignUpForm({
   email,
   formRef,
+  next,
 }: {
   email: string;
   formRef?: Ref<HTMLFormElement>;
+  next?: string;
 }) {
   const toast = useToast();
   const { active, secondsRemaining, startCooldown } = useEmailSendCooldown();
@@ -42,6 +44,7 @@ export function SignUpForm({
   return (
     <form ref={formRef} action={formAction} className="space-y-4">
       <input type="hidden" name="email" value={email} />
+      {next ? <input type="hidden" name="next" value={next} /> : null}
 
       <p className="text-xs leading-5 text-slate-500">
         We&apos;ll email you a verification link. It expires in 15 minutes.

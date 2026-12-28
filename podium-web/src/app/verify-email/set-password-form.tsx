@@ -24,9 +24,14 @@ import { authClient } from "@/lib/auth-client";
 type SetPasswordFormProps = {
   email: string;
   token: string;
+  callbackURL?: string;
 };
 
-export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
+export function SetPasswordForm({
+  email,
+  token,
+  callbackURL = "/dashboard",
+}: SetPasswordFormProps) {
   const router = useRouter();
   const toast = useToast();
   const { active, secondsRemaining } = useEmailSendCooldown();
@@ -68,7 +73,7 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
       const { error: signInError } = await authClient.signIn.email({
         email: result.email,
         password,
-        callbackURL: "/dashboard",
+        callbackURL,
       });
 
       if (signInError) {
@@ -79,7 +84,7 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
         return;
       }
 
-      router.push("/dashboard");
+      router.push(callbackURL);
       router.refresh();
     } catch {
       toast.error("We couldn't set your password. Please try again.");

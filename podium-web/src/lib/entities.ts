@@ -11,21 +11,7 @@ export function normalizeEntityName(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }
 
-export function slugify(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48)
-    .replace(/-+$/g, "");
-}
-
-export function validateEntityName(value: unknown): {
-  name: string;
-  slug: string;
-} {
+export function validateEntityName(value: unknown): { name: string } {
   if (typeof value !== "string") {
     throw new EntityValidationError("Name is required.");
   }
@@ -41,12 +27,15 @@ export function validateEntityName(value: unknown): {
     );
   }
 
-  const slug = slugify(name);
-  if (!slug) {
+  if (!/[\p{L}\p{N}]/u.test(name)) {
     throw new EntityValidationError(
       "Name must include at least one letter or number.",
     );
   }
 
-  return { name, slug };
+  return { name };
+}
+
+export function generateImmutableSlug(): string {
+  return crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 }

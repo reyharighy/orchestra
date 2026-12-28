@@ -14,9 +14,13 @@ import {
 
 type SignInButtonsProps = {
   configured: Record<SocialProviderId, boolean>;
+  callbackURL?: string;
 };
 
-export function SignInButtons({ configured }: SignInButtonsProps) {
+export function SignInButtons({
+  configured,
+  callbackURL = "/dashboard",
+}: SignInButtonsProps) {
   const toast = useToast();
   const [pendingProvider, setPendingProvider] =
     useState<SocialProviderId | null>(null);
@@ -30,7 +34,7 @@ export function SignInButtons({ configured }: SignInButtonsProps) {
     try {
       const { error: signInError } = await authClient.signIn.social({
         provider,
-        callbackURL: "/dashboard",
+        callbackURL,
       });
 
       if (signInError) {

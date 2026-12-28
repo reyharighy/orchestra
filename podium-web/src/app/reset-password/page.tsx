@@ -19,44 +19,17 @@ async function ResetPasswordContent({
   const params = await searchParams;
   const token = typeof params.token === "string" ? params.token : "";
 
-  if (!token) {
-    return (
-      <div className="space-y-4">
-        <PageToast
-          kind="error"
-          message="This password reset link is invalid or incomplete. Request a new one."
-        />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
-            Reset link missing
-          </h1>
-        </div>
-        <Link
-          href="/forgot-password"
-          className="text-sm font-medium text-slate-950 underline-offset-2 hover:underline"
-        >
-          Request a new reset link
-        </Link>
-      </div>
-    );
-  }
-
   const tokenStatus = await validatePasswordResetToken(token);
   if (tokenStatus !== "valid") {
-    const expired = tokenStatus === "expired";
     return (
       <div className="space-y-4">
         <PageToast
           kind="error"
-          message={
-            expired
-              ? "This reset link has expired. Request a new one."
-              : "This reset link is invalid. Request a new one."
-          }
+          message="This reset link is invalid or has expired. Request a new one."
         />
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
-            {expired ? "Reset link expired" : "Reset link invalid"}
+            Reset link invalid or expired
           </h1>
         </div>
         <Link

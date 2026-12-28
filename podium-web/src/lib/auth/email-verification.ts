@@ -24,6 +24,7 @@ import {
 import { getDb } from "@/lib/db";
 import { isUniqueViolation } from "@/lib/db/errors";
 import { account, user, verification } from "@/lib/db/schema";
+import { getSafeReturnPath } from "@/lib/safe-redirect";
 import { sendSignupVerificationEmail } from "@/lib/email/service";
 
 const SIGNUP_IDENTIFIER_PREFIX = "email-signup:";
@@ -47,9 +48,10 @@ export type SignupRequestResult =
 
 export async function requestSignupVerification(
   rawEmail: unknown,
-  options: { clientKey?: string } = {},
+  options: { clientKey?: string; next?: string } = {},
 ): Promise<SignupRequestResult> {
   const email = validateEmail(rawEmail);
+  const nextPath = getSafeReturnPath(options.next) ?? undefined;
   const now = new Date();
   let cooldownReservation: { markerId: string } | null = null;
 
@@ -144,7 +146,11 @@ export async function requestSignupVerification(
   }
 
   try {
-    await sendSignupVerificationEmail({ to: email, token: outcome.token });
+    await sendSignupVerificationEmail({
+      to: email,
+      token: outcome.token,
+      next: nextPath,
+    });
   } catch {
     await db
       .delete(verification)
@@ -199,16 +205,19 @@ export async function validateSignupVerification(
     .limit(1);
 
   if (!pending) return "invalid";
-  if (pending.expiresAt.getTime() <= Date.now()) return "expired";
+  if (pending.expiresAt.getTime() <= Date.now()) return "invalid";
   if (!tokenMatches(pending.value, token)) return "invalid";
   return "valid";
 }
+
+const INVALID_OR_EXPIRED_VERIFICATION_MESSAGE =
+  "This verification link is invalid or has expired. Request a new one.";
 
 export type CompleteSignupResult =
   | { status: "success"; email: string }
   | {
       status: "error";
-      code: "validation" | "invalid" | "expired" | "already_registered";
+      code: "validation" | "invalid" | "already_registered";
       message: string;
     };
 
@@ -236,7 +245,7 @@ export async function completeSignupWithPassword(input: {
     return {
       status: "error",
       code: "invalid",
-      message: "This verification link is invalid.",
+      message: INVALID_OR_EXPIRED_VERIFICATION_MESSAGE,
     };
   }
 
@@ -283,7 +292,7 @@ export async function completeSignupWithPassword(input: {
         return {
           status: "error",
           code: "invalid",
-          message: "This verification link is invalid.",
+          message: INVALID_OR_EXPIRED_VERIFICATION_MESSAGE,
         };
       }
 
@@ -293,8 +302,8 @@ export async function completeSignupWithPassword(input: {
           .where(eq(verification.identifier, identifier));
         return {
           status: "error",
-          code: "expired",
-          message: "This verification link has expired. Request a new one.",
+          code: "invalid",
+          message: INVALID_OR_EXPIRED_VERIFICATION_MESSAGE,
         };
       }
 
@@ -302,7 +311,7 @@ export async function completeSignupWithPassword(input: {
         return {
           status: "error",
           code: "invalid",
-          message: "This verification link is invalid.",
+          message: INVALID_OR_EXPIRED_VERIFICATION_MESSAGE,
         };
       }
 

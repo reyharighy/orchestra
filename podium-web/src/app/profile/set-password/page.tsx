@@ -43,19 +43,15 @@ async function ProfileSetPasswordContent({
     );
   }
 
-  const message =
-    status === "expired"
-      ? "This confirmation link has expired. Request a new one from your profile."
-      : "This confirmation link is invalid.";
-
   return (
     <div className="space-y-4">
-      <PageToast kind="error" message={message} />
+      <PageToast
+        kind="error"
+        message="This confirmation link is invalid or has expired. Request a new one from your profile."
+      />
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
-          {status === "expired"
-            ? "Confirmation link expired"
-            : "Confirmation link invalid"}
+          Confirmation link invalid or expired
         </h1>
       </div>
       <Link

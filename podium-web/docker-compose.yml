@@ -52,7 +52,20 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "127.0.0.1:${PODIUM_WEB_PORT:-3000}:3000"
+      - "127.0.0.1:${PODIUM_WEB_PORT:-3100}:3000"
+    restart: unless-stopped
+    logging: *default-logging
+
+  cleanup-worker:
+    image: orchestra-podium-web:latest
+    build:
+      context: .
+    command: ["node", "scripts/cleanup-worker.mjs"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
     logging: *default-logging
 

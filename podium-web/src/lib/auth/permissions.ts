@@ -1,8 +1,8 @@
 export const ORG_ROLES = ["owner", "admin", "member"] as const;
 export type OrgRole = (typeof ORG_ROLES)[number];
 
-export const SCOPE_ROLES = ["admin", "editor", "viewer"] as const;
-export type ScopeRole = (typeof SCOPE_ROLES)[number];
+export const GRANT_ROLES = ["editor", "viewer"] as const;
+export type GrantRole = (typeof GRANT_ROLES)[number];
 
 export const WORKSPACE_ACTIONS = [
   "read",
@@ -21,48 +21,59 @@ export const PROJECT_ACTIONS = [
 ] as const;
 export type ProjectAction = (typeof PROJECT_ACTIONS)[number];
 
-const ROLE_RANK: Record<ScopeRole, number> = {
-  viewer: 1,
+const ORG_ROLE_RANK: Record<OrgRole, number> = {
+  owner: 3,
+  admin: 2,
+  member: 1,
+};
+
+const GRANT_ROLE_RANK: Record<GrantRole, number> = {
   editor: 2,
-  admin: 3,
+  viewer: 1,
 };
 
-const WORKSPACE_PERMISSIONS: Record<ScopeRole, readonly WorkspaceAction[]> = {
-  admin: ["read", "update", "delete", "create_project", "manage_access"],
-  editor: ["read", "create_project"],
-  viewer: ["read"],
-};
+function isOrgRole(value: string): value is OrgRole {
+  return (ORG_ROLES as readonly string[]).includes(value);
+}
 
-const PROJECT_PERMISSIONS: Record<ScopeRole, readonly ProjectAction[]> = {
-  admin: ["read", "update", "delete", "manage_access"],
-  editor: ["read", "update"],
-  viewer: ["read"],
-};
+export function parseOrgRole(role: string | null | undefined): OrgRole | null {
+  if (!role) return null;
+  const trimmed = role.trim();
+  return isOrgRole(trimmed) ? trimmed : null;
+}
 
 export function parseOrgRoles(role: string | null | undefined): OrgRole[] {
   if (!role) return [];
-  return role
-    .split(",")
-    .map((part) => part.trim())
-    .filter((part): part is OrgRole =>
-      (ORG_ROLES as readonly string[]).includes(part),
-    );
-}
-
-export function isOrgManagerRole(role: string | null | undefined): boolean {
-  return parseOrgRoles(role).some(
-    (parsed) => parsed === "owner" || parsed === "admin",
-  );
+  const parsed: OrgRole[] = [];
+  for (const part of role.split(",")) {
+    const candidate = part.trim();
+    if (isOrgRole(candidate) && !parsed.includes(candidate)) {
+      parsed.push(candidate);
+    }
+  }
+  return parsed;
 }
 
 export function getPrimaryOrgRole(
   role: string | null | undefined,
 ): OrgRole | null {
   const roles = parseOrgRoles(role);
-  if (roles.includes("owner")) return "owner";
-  if (roles.includes("admin")) return "admin";
-  if (roles.includes("member")) return "member";
-  return null;
+  let primary: OrgRole | null = null;
+  for (const candidate of roles) {
+    if (!primary || ORG_ROLE_RANK[candidate] > ORG_ROLE_RANK[primary]) {
+      primary = candidate;
+    }
+  }
+  return primary;
+}
+
+export function isOrgOwner(role: string | null | undefined): boolean {
+  return getPrimaryOrgRole(role) === "owner";
+}
+
+export function isOrgManagerRole(role: string | null | undefined): boolean {
+  const primary = getPrimaryOrgRole(role);
+  return primary === "owner" || primary === "admin";
 }
 
 export function canCreateWorkspace(
@@ -71,57 +82,177 @@ export function canCreateWorkspace(
   return isOrgManagerRole(orgRole);
 }
 
-export function parseScopeRole(
+export function canManageOrganizationInvitations(
+  orgRole: string | null | undefined,
+): boolean {
+  return isOrgManagerRole(orgRole);
+}
+
+export function canManageOrganizationMembers(
+  orgRole: string | null | undefined,
+): boolean {
+  return isOrgManagerRole(orgRole);
+}
+
+export function canManageOrganizationAdmins(
+  orgRole: string | null | undefined,
+): boolean {
+  return isOrgOwner(orgRole);
+}
+
+export function canDeleteOrganization(
+  orgRole: string | null | undefined,
+): boolean {
+  return isOrgOwner(orgRole);
+}
+
+export function canAssignWorkspaceAdmins(
+  orgRole: string | null | undefined,
+): boolean {
+  return isOrgManagerRole(orgRole);
+}
+
+export function canRemoveWorkspaceAdmin(
+  actorOrgRole: string | null | undefined,
+  isSelf: boolean,
+): boolean {
+  return isSelf || isOrgManagerRole(actorOrgRole);
+}
+
+export function canAdministerWorkspace(
+  orgRole: string | null | undefined,
+  isWorkspaceAdmin: boolean,
+): boolean {
+  return isOrgManagerRole(orgRole) || isWorkspaceAdmin;
+}
+
+export function canAdministerProject(
+  orgRole: string | null | undefined,
+  isWorkspaceAdmin: boolean,
+): boolean {
+  return isOrgManagerRole(orgRole) || isWorkspaceAdmin;
+}
+
+export function canManageTeamsInOrganization(
+  orgRole: string | null | undefined,
+  hasAnyWorkspaceAdminAssignment: boolean,
+): boolean {
+  return isOrgManagerRole(orgRole) || hasAnyWorkspaceAdminAssignment;
+}
+
+export function parseGrantRole(
   value: string | null | undefined,
-): ScopeRole | null {
+): GrantRole | null {
   if (!value) return null;
-  return (SCOPE_ROLES as readonly string[]).includes(value)
-    ? (value as ScopeRole)
+  return (GRANT_ROLES as readonly string[]).includes(value)
+    ? (value as GrantRole)
     : null;
 }
 
-export function highestScopeRole(
-  roles: readonly (ScopeRole | null | undefined)[],
-): ScopeRole | null {
-  let highest: ScopeRole | null = null;
+export function highestGrantRole(
+  roles: readonly (GrantRole | null | undefined)[],
+): GrantRole | null {
+  let highest: GrantRole | null = null;
   for (const role of roles) {
     if (!role) continue;
-    if (!highest || ROLE_RANK[role] > ROLE_RANK[highest]) {
+    if (!highest || GRANT_ROLE_RANK[role] > GRANT_ROLE_RANK[highest]) {
       highest = role;
     }
   }
   return highest;
 }
 
-export function getEffectiveWorkspaceRole(
-  orgRole: string | null | undefined,
-  grantRoles: readonly (ScopeRole | null | undefined)[],
-): ScopeRole | null {
-  if (isOrgManagerRole(orgRole)) return "admin";
-  return highestScopeRole(grantRoles);
+export function getEffectiveWorkspaceGrantRole(
+  workspaceGrantRoles: readonly (GrantRole | null | undefined)[],
+): GrantRole | null {
+  return highestGrantRole(workspaceGrantRoles);
 }
 
-export function getEffectiveProjectRole(
+export function getEffectiveProjectGrantRole(
+  workspaceGrantRoles: readonly (GrantRole | null | undefined)[],
+  projectGrantRoles: readonly (GrantRole | null | undefined)[],
+): GrantRole | null {
+  return highestGrantRole([...workspaceGrantRoles, ...projectGrantRoles]);
+}
+
+export type ProjectGrantSource =
+  "workspace" | "project" | "workspace_and_project";
+
+export type ProjectGrantAccessSummary = {
+  role: GrantRole;
+  source: ProjectGrantSource;
+  projectGrantHasNoEffect: boolean;
+};
+
+export function getProjectGrantAccessSummary(
+  workspaceRole: GrantRole | null,
+  projectRole: GrantRole | null,
+): ProjectGrantAccessSummary | null {
+  if (!workspaceRole && !projectRole) return null;
+  if (workspaceRole && projectRole) {
+    const role = highestGrantRole([workspaceRole, projectRole]) as GrantRole;
+    return {
+      role,
+      source: "workspace_and_project",
+      projectGrantHasNoEffect: role === workspaceRole,
+    };
+  }
+  if (workspaceRole) {
+    return {
+      role: workspaceRole,
+      source: "workspace",
+      projectGrantHasNoEffect: false,
+    };
+  }
+  return {
+    role: projectRole as GrantRole,
+    source: "project",
+    projectGrantHasNoEffect: false,
+  };
+}
+
+const HUMAN_WORKSPACE_ACTIONS: Record<
+  "admin" | "none",
+  readonly WorkspaceAction[]
+> = {
+  admin: ["read", "update", "delete", "create_project", "manage_access"],
+  none: [],
+};
+
+const HUMAN_PROJECT_ACTIONS: Record<
+  "admin" | "none",
+  readonly ProjectAction[]
+> = {
+  admin: ["read", "update", "delete", "manage_access"],
+  none: [],
+};
+
+export function getHumanWorkspaceRole(
   orgRole: string | null | undefined,
-  workspaceGrantRoles: readonly (ScopeRole | null | undefined)[],
-  projectGrantRoles: readonly (ScopeRole | null | undefined)[],
-): ScopeRole | null {
-  if (isOrgManagerRole(orgRole)) return "admin";
-  return highestScopeRole([...workspaceGrantRoles, ...projectGrantRoles]);
+  isWorkspaceAdmin: boolean,
+): "admin" | "none" {
+  return canAdministerWorkspace(orgRole, isWorkspaceAdmin) ? "admin" : "none";
+}
+
+export function getHumanProjectRole(
+  orgRole: string | null | undefined,
+  isWorkspaceAdmin: boolean,
+): "admin" | "none" {
+  return canAdministerProject(orgRole, isWorkspaceAdmin) ? "admin" : "none";
 }
 
 export function canWorkspace(
-  role: ScopeRole | null | undefined,
+  role: "admin" | "none" | null | undefined,
   action: WorkspaceAction,
 ): boolean {
-  if (!role) return false;
-  return WORKSPACE_PERMISSIONS[role].includes(action);
+  if (role !== "admin") return false;
+  return HUMAN_WORKSPACE_ACTIONS[role].includes(action);
 }
 
 export function canProject(
-  role: ScopeRole | null | undefined,
+  role: "admin" | "none" | null | undefined,
   action: ProjectAction,
 ): boolean {
-  if (!role) return false;
-  return PROJECT_PERMISSIONS[role].includes(action);
+  if (role !== "admin") return false;
+  return HUMAN_PROJECT_ACTIONS[role].includes(action);
 }

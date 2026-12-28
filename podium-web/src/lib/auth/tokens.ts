@@ -14,5 +14,4 @@ export function tokenMatches(storedHash: string, token: string): boolean {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
-export type TokenValidationStatus =
-  "valid" | "invalid" | "expired" | "already_registered";
+export type TokenValidationStatus = "valid" | "invalid" | "already_registered";
