@@ -14,23 +14,13 @@ import {
 } from "@/lib/auth/email-cooldown";
 import { getOAuthProviderIds } from "@/lib/auth/oauth-accounts";
 import {
-  buildPersonalOrganizationName,
-  isPersonalOrganizationMetadata,
-} from "@/lib/auth/organization-naming";
-import {
   generateToken,
   hashToken,
   tokenMatches,
   type TokenValidationStatus,
 } from "@/lib/auth/tokens";
 import { getDb } from "@/lib/db";
-import {
-  account,
-  member,
-  organization,
-  user,
-  verification,
-} from "@/lib/db/schema";
+import { account, user, verification } from "@/lib/db/schema";
 import { sendProfileSetPasswordEmail } from "@/lib/email/service";
 
 const SET_PASSWORD_IDENTIFIER_PREFIX = "set-password:";
@@ -87,34 +77,10 @@ export async function updateProfileName(
 ): Promise<string> {
   const name = validateProfileName(rawName);
   const db = getDb();
-  await db.transaction(async (tx) => {
-    const [updatedUser] = await tx
-      .update(user)
-      .set({ name, updatedAt: new Date() })
-      .where(eq(user.id, userId))
-      .returning({ id: user.id, name: user.name, email: user.email });
-
-    if (!updatedUser) return;
-
-    const memberships = await tx
-      .select({ organization })
-      .from(member)
-      .innerJoin(organization, eq(member.organizationId, organization.id))
-      .where(eq(member.userId, userId));
-
-    const personalName = buildPersonalOrganizationName(updatedUser);
-    for (const row of memberships) {
-      if (
-        isPersonalOrganizationMetadata(row.organization.metadata) &&
-        row.organization.name !== personalName
-      ) {
-        await tx
-          .update(organization)
-          .set({ name: personalName })
-          .where(eq(organization.id, row.organization.id));
-      }
-    }
-  });
+  await db
+    .update(user)
+    .set({ name, updatedAt: new Date() })
+    .where(eq(user.id, userId));
   return name;
 }
 
@@ -284,16 +250,19 @@ export async function validateProfileSetPasswordToken(
     .orderBy(desc(verification.createdAt))
     .limit(1);
   if (!pending) return "invalid";
-  if (pending.expiresAt.getTime() <= Date.now()) return "expired";
+  if (pending.expiresAt.getTime() <= Date.now()) return "invalid";
   if (!tokenMatches(pending.value, token)) return "invalid";
   return "valid";
 }
+
+const INVALID_OR_EXPIRED_CONFIRMATION_MESSAGE =
+  "This confirmation link is invalid or has expired. Request a new one from your profile.";
 
 export type CompleteSetPasswordResult =
   | { status: "success" }
   | {
       status: "error";
-      code: "validation" | "invalid" | "expired" | "already_set";
+      code: "validation" | "invalid" | "already_set";
       message: string;
     };
 
@@ -318,7 +287,7 @@ export async function completeProfileSetPassword(input: {
     return {
       status: "error",
       code: "invalid",
-      message: "This confirmation link is invalid.",
+      message: INVALID_OR_EXPIRED_CONFIRMATION_MESSAGE,
     };
   }
 
@@ -346,7 +315,7 @@ export async function completeProfileSetPassword(input: {
       return {
         status: "error",
         code: "invalid",
-        message: "This confirmation link is invalid.",
+        message: INVALID_OR_EXPIRED_CONFIRMATION_MESSAGE,
       };
     }
     if (pending.expiresAt.getTime() <= now.getTime()) {
@@ -355,16 +324,15 @@ export async function completeProfileSetPassword(input: {
         .where(eq(verification.identifier, identifier));
       return {
         status: "error",
-        code: "expired",
-        message:
-          "This confirmation link has expired. Request a new one from your profile.",
+        code: "invalid",
+        message: INVALID_OR_EXPIRED_CONFIRMATION_MESSAGE,
       };
     }
     if (!tokenMatches(pending.value, token)) {
       return {
         status: "error",
         code: "invalid",
-        message: "This confirmation link is invalid.",
+        message: INVALID_OR_EXPIRED_CONFIRMATION_MESSAGE,
       };
     }
 

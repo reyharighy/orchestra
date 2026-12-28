@@ -5,12 +5,14 @@ import { BrandMark } from "@/components/brand-mark";
 import { PageToast } from "@/components/page-toast";
 import { normalizeEmail } from "@/lib/auth/credentials";
 import { validateSignupVerification } from "@/lib/auth/email-verification";
+import { getSafeReturnPath } from "@/lib/safe-redirect";
 
 import { SetPasswordForm } from "./set-password-form";
 
 type VerifyEmailSearchParams = Promise<{
   email?: string | string[];
   token?: string | string[];
+  next?: string | string[];
 }>;
 
 async function VerifyEmailContent({
@@ -21,6 +23,7 @@ async function VerifyEmailContent({
   const params = await searchParams;
   const rawEmail = typeof params.email === "string" ? params.email : "";
   const rawToken = typeof params.token === "string" ? params.token : "";
+  const nextPath = getSafeReturnPath(params.next) ?? "/dashboard";
   const email = normalizeEmail(rawEmail);
   const status = await validateSignupVerification(email, rawToken);
 
@@ -39,17 +42,19 @@ async function VerifyEmailContent({
             You&apos;ll be signed in automatically after saving it.
           </p>
         </div>
-        <SetPasswordForm email={email} token={rawToken} />
+        <SetPasswordForm
+          email={email}
+          token={rawToken}
+          callbackURL={nextPath}
+        />
       </>
     );
   }
 
   const message =
-    status === "expired"
-      ? "This verification link has expired. Request a new one."
-      : status === "already_registered"
-        ? "This email is already registered. Sign in instead."
-        : "This verification link is invalid.";
+    status === "already_registered"
+      ? "This email is already registered. Sign in instead."
+      : "This verification link is invalid or has expired. Request a new one.";
 
   return (
     <div className="space-y-4">

@@ -18,8 +18,10 @@ export async function requestSignupAction(
 ): Promise<SignupActionState> {
   try {
     const clientKey = await getRequestClientKey();
+    const nextValue = formData.get("next");
     const result = await requestSignupVerification(formData.get("email"), {
       clientKey,
+      next: typeof nextValue === "string" ? nextValue : undefined,
     });
 
     switch (result.status) {

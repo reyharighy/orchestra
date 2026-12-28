@@ -6,7 +6,7 @@ const layers = [
   {
     name: "Organization",
     description:
-      "Your company or personal account, with members, teams, and roles.",
+      "Your company or group, with members, roles, and teams of AI agents.",
   },
   {
     name: "Workspace",

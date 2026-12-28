@@ -278,10 +278,11 @@ describe("ProfileSetPasswordForm", () => {
     expect(completeProfileSetPasswordAction).not.toHaveBeenCalled();
   });
 
-  it("shows expired-link errors", async () => {
+  it("shows invalid-or-expired link errors", async () => {
     completeProfileSetPasswordAction.mockResolvedValue({
       status: "error",
-      message: "This confirmation link has expired.",
+      message:
+        "This confirmation link is invalid or has expired. Request a new one from your profile.",
     });
     renderWithToast(<ProfileSetPasswordForm token="profile-token" />);
 
@@ -289,7 +290,7 @@ describe("ProfileSetPasswordForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This confirmation link has expired.",
+      "This confirmation link is invalid or has expired.",
     );
     expect(push).not.toHaveBeenCalled();
   });

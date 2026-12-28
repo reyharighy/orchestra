@@ -7,9 +7,17 @@ import { SignUpForm } from "./sign-up-form";
 
 export type AuthMode = "signin" | "signup";
 
-export function AuthForms() {
+export function AuthForms({
+  initialEmail = "",
+  callbackURL = "/dashboard",
+  next,
+}: {
+  initialEmail?: string;
+  callbackURL?: string;
+  next?: string;
+} = {}) {
   const [mode, setMode] = useState<AuthMode>("signin");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const signInFormRef = useRef<HTMLFormElement>(null);
   const signUpFormRef = useRef<HTMLFormElement>(null);
 
@@ -100,7 +108,11 @@ export function AuthForms() {
               : "-translate-x-[calc(100%_+_1.5rem)] opacity-0"
           }`}
         >
-          <EmailSignInForm email={email} formRef={signInFormRef} />
+          <EmailSignInForm
+            email={email}
+            formRef={signInFormRef}
+            callbackURL={callbackURL}
+          />
         </div>
         <div
           id="auth-signup-panel"
@@ -114,7 +126,7 @@ export function AuthForms() {
               : "translate-x-[calc(100%_+_1.5rem)] opacity-0"
           }`}
         >
-          <SignUpForm email={email} formRef={signUpFormRef} />
+          <SignUpForm email={email} formRef={signUpFormRef} next={next} />
         </div>
       </div>
     </div>

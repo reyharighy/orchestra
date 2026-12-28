@@ -1,5 +1,6 @@
 import {
   EMAIL_VERIFICATION_TTL_SECONDS,
+  ORGANIZATION_INVITATION_TTL_SECONDS,
   PASSWORD_RESET_TTL_SECONDS,
   SET_PASSWORD_TTL_SECONDS,
 } from "@/lib/auth/credentials";
@@ -13,6 +14,10 @@ export type RenderedEmail = {
 
 function minutes(seconds: number): number {
   return Math.round(seconds / 60);
+}
+
+function hours(seconds: number): number {
+  return Math.round(seconds / 3600);
 }
 
 export function escapeHtml(value: string): string {
@@ -29,11 +34,15 @@ function renderEmail(options: {
   paragraphs: string[];
   url: string;
   buttonLabel: string;
+  footer?: string;
 }): RenderedEmail {
   const paragraphs = options.paragraphs
     .map((paragraph) => `  <p>${escapeHtml(paragraph)}</p>`)
     .join("\n");
   const url = escapeHtml(options.url);
+  const footer =
+    options.footer ??
+    "If you didn't request this, you can safely ignore this email.";
 
   return {
     subject: options.heading,
@@ -44,7 +53,7 @@ function renderEmail(options: {
       "",
       options.url,
       "",
-      "If you didn't request this, you can safely ignore this email.",
+      footer,
     ].join("\n"),
     html: [
       '<div style="font-family: system-ui, -apple-system, Segoe UI, sans-serif; line-height: 1.5; color: #0f172a;">',
@@ -52,7 +61,7 @@ function renderEmail(options: {
       paragraphs,
       `  <p style="margin: 24px 0;"><a href="${url}" style="display: inline-block; background: #0f172a; color: #ffffff; padding: 10px 16px; border-radius: 8px; text-decoration: none;">${escapeHtml(options.buttonLabel)}</a></p>`,
       `  <p style="font-size: 13px; color: #475569;">Or open this link: <br><span style="word-break: break-all;">${url}</span></p>`,
-      '  <p style="font-size: 13px; color: #64748b;">If you didn\'t request this, you can safely ignore this email.</p>',
+      `  <p style="font-size: 13px; color: #64748b;">${escapeHtml(footer)}</p>`,
       "</div>",
     ].join("\n"),
   };
@@ -61,9 +70,11 @@ function renderEmail(options: {
 export function buildSignupVerificationUrl(
   email: string,
   token: string,
+  next?: string,
 ): string {
   const origin = getAppOrigin();
-  return `${origin}/verify-email?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
+  const base = `${origin}/verify-email?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
+  return next ? `${base}&next=${encodeURIComponent(next)}` : base;
 }
 
 export function renderSignupVerificationEmail(url: string): RenderedEmail {
@@ -99,5 +110,24 @@ export function renderPasswordResetEmail(url: string): RenderedEmail {
     ],
     url,
     buttonLabel: "Reset password",
+  });
+}
+
+export function renderOrganizationInvitationEmail(input: {
+  url: string;
+  organizationName: string;
+  inviterName: string;
+}): RenderedEmail {
+  return renderEmail({
+    heading: `Join ${input.organizationName} on Podium`,
+    paragraphs: [
+      `${input.inviterName} invited you to join "${input.organizationName}" on Podium.`,
+      "Open the invitation page to view the invitation and accept it.",
+      `This invitation expires in ${hours(ORGANIZATION_INVITATION_TTL_SECONDS)} hours.`,
+    ],
+    url: input.url,
+    buttonLabel: "View invitation",
+    footer:
+      "If you weren't expecting this invitation, you can safely ignore this email.",
   });
 }

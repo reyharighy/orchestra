@@ -27,13 +27,13 @@ import {
   getPasswordResetCooldown,
   validatePasswordResetToken,
 } from "../src/lib/auth/password-reset-tokens";
-import { ensurePersonalOrganization } from "../src/lib/auth/authorization";
 import { getAuth } from "../src/lib/auth";
 import { requestPasswordResetForEmail } from "../src/lib/auth/password-reset";
 import { formatOAuthProviderList } from "../src/lib/auth/providers/catalog";
 import { getDb } from "../src/lib/db";
 import {
   account,
+  member,
   organization,
   user,
   verification,
@@ -301,7 +301,28 @@ describeDb("email authentication with a real database", () => {
     expect(await validateSignupVerification(email, second.token)).toBe("valid");
   });
 
-  it("treats expired verification tokens as expired and removes them", async () => {
+  it("preserves a safe return path through signup verification emails", async () => {
+    const email = uniqueEmail("signup-next");
+    expect(
+      await requestSignupVerification(email, {
+        next: "/invitations/token-abc",
+      }),
+    ).toEqual({ status: "sent" });
+    const mail = emailsOf("signup").at(-1)!;
+    expect(mail.text).toContain("next=%2Finvitations%2Ftoken-abc");
+
+    const unsafeEmail = uniqueEmail("signup-unsafe-next");
+    expect(
+      await requestSignupVerification(unsafeEmail, {
+        next: "https://evil.example/steal",
+      }),
+    ).toEqual({ status: "sent" });
+    const unsafeMail = emailsOf("signup").at(-1)!;
+    expect(unsafeMail.text).not.toContain("next=");
+    expect(unsafeMail.text).not.toContain("evil.example");
+  });
+
+  it("treats expired verification tokens as invalid and removes them", async () => {
     const email = uniqueEmail("expired");
     await requestSignupVerification(email);
     const sent = latestEmail("signup");
@@ -311,20 +332,115 @@ describeDb("email authentication with a real database", () => {
       .set({ expiresAt: new Date(Date.now() - 1_000) })
       .where(eq(verification.identifier, `email-signup:${email}`));
 
-    expect(await validateSignupVerification(email, sent.token)).toBe("expired");
+    expect(await validateSignupVerification(email, sent.token)).toBe("invalid");
     const completed = await completeSignupWithPassword({
       email,
       token: sent.token,
       password: "Password1!",
       confirmPassword: "Password1!",
     });
-    expect(completed).toMatchObject({ status: "error", code: "expired" });
+    expect(completed).toEqual({
+      status: "error",
+      code: "invalid",
+      message:
+        "This verification link is invalid or has expired. Request a new one.",
+    });
 
     const remaining = await getDb()
       .select()
       .from(verification)
       .where(eq(verification.identifier, `email-signup:${email}`));
     expect(remaining).toHaveLength(0);
+  });
+
+  it("returns the same invalid outcome for expired and missing tokens across auth flows", async () => {
+    const db = getDb();
+    const emailExpired = uniqueEmail("parity-expired");
+    const emailMissing = uniqueEmail("parity-missing");
+    await requestSignupVerification(emailExpired);
+    const sent = latestEmail("signup");
+    await db
+      .update(verification)
+      .set({ expiresAt: new Date(Date.now() - 1_000) })
+      .where(eq(verification.identifier, `email-signup:${emailExpired}`));
+
+    expect(await validateSignupVerification(emailExpired, sent.token)).toBe(
+      "invalid",
+    );
+    expect(await validateSignupVerification(emailMissing, "missing")).toBe(
+      "invalid",
+    );
+    const completeExpired = await completeSignupWithPassword({
+      email: emailExpired,
+      token: sent.token,
+      password: "Password1!",
+      confirmPassword: "Password1!",
+    });
+    const completeMissing = await completeSignupWithPassword({
+      email: emailMissing,
+      token: "missing",
+      password: "Password1!",
+      confirmPassword: "Password1!",
+    });
+    expect(completeExpired).toEqual(completeMissing);
+    expect(completeExpired).toMatchObject({
+      status: "error",
+      code: "invalid",
+      message:
+        "This verification link is invalid or has expired. Request a new one.",
+    });
+
+    const oauthUser = await createOAuthUser(uniqueEmail("parity-profile"), [
+      "google",
+    ]);
+    expect(await requestProfileSetPassword(oauthUser.id)).toEqual({
+      status: "sent",
+    });
+    const profileMail = latestEmail("profile");
+    await db
+      .update(verification)
+      .set({ expiresAt: new Date(Date.now() - 1_000) })
+      .where(eq(verification.identifier, `set-password:${oauthUser.id}`));
+    expect(
+      await validateProfileSetPasswordToken(oauthUser.id, profileMail.token),
+    ).toBe("invalid");
+    expect(await validateProfileSetPasswordToken(oauthUser.id, "missing")).toBe(
+      "invalid",
+    );
+    const profileExpired = await completeProfileSetPassword({
+      userId: oauthUser.id,
+      token: profileMail.token,
+      password: "Password1!",
+      confirmPassword: "Password1!",
+    });
+    const profileMissing = await completeProfileSetPassword({
+      userId: oauthUser.id,
+      token: "missing",
+      password: "Password1!",
+      confirmPassword: "Password1!",
+    });
+    expect(profileExpired).toEqual(profileMissing);
+    expect(profileExpired).toMatchObject({
+      status: "error",
+      code: "invalid",
+      message:
+        "This confirmation link is invalid or has expired. Request a new one from your profile.",
+    });
+
+    await db.insert(verification).values({
+      id: crypto.randomUUID(),
+      identifier: "reset-password:expired-reset-token",
+      value: "some-user",
+      expiresAt: new Date(Date.now() - 1_000),
+      createdAt: new Date(Date.now() - 2_000),
+      updatedAt: new Date(Date.now() - 2_000),
+    });
+    expect(await validatePasswordResetToken("expired-reset-token")).toBe(
+      "invalid",
+    );
+    expect(await validatePasswordResetToken("missing-reset-token")).toBe(
+      "invalid",
+    );
   });
 
   it("rolls back the pending token when sending the sign-up email fails", async () => {
@@ -480,7 +596,7 @@ describeDb("email authentication with a real database", () => {
 
     expect(
       await validateProfileSetPasswordToken(oauthUser.id, second.token),
-    ).toBe("expired");
+    ).toBe("invalid");
     expect(
       await completeProfileSetPassword({
         userId: oauthUser.id,
@@ -488,7 +604,12 @@ describeDb("email authentication with a real database", () => {
         password: "Password1!",
         confirmPassword: "Password1!",
       }),
-    ).toMatchObject({ status: "error", code: "expired" });
+    ).toMatchObject({
+      status: "error",
+      code: "invalid",
+      message:
+        "This confirmation link is invalid or has expired. Request a new one from your profile.",
+    });
 
     emailProvider.failNext(new Error("smtp down"));
     expect(await requestProfileSetPassword(oauthUser.id)).toEqual({
@@ -542,52 +663,18 @@ describeDb("email authentication with a real database", () => {
     expect(await getUserProfile("missing-user-id")).toBeNull();
   });
 
-  it("keeps the personal organization name in sync with the user's name", async () => {
-    const email = uniqueEmail("personal-org");
-    await requestSignupVerification(email);
-    const verificationEmail = latestEmail("signup");
-    const completed = await completeSignupWithPassword({
-      email,
-      token: verificationEmail.token,
-      password: "Password1!",
-      confirmPassword: "Password1!",
-    });
-    expect(completed.status).toBe("success");
+  it("updates the profile name without creating an organization", async () => {
+    const email = uniqueEmail("profile-org-free");
+    const oauthUser = await createOAuthUser(email, ["google"]);
 
-    const db = getDb();
-    const [createdUser] = await db
+    expect(await updateProfileName(oauthUser.id, "Grace Hopper")).toBe(
+      "Grace Hopper",
+    );
+    const memberships = await getDb()
       .select()
-      .from(user)
-      .where(eq(user.email, email));
-
-    const organizationRecord = await ensurePersonalOrganization({
-      id: createdUser.id,
-      name: "Ada Lovelace",
-      email,
-    });
-    trackedOrganizationIds.add(organizationRecord.id);
-    expect(organizationRecord.name).toBe("Ada Lovelace's Organization");
-    const originalSlug = organizationRecord.slug;
-
-    await updateProfileName(createdUser.id, "Grace Hopper");
-    const [renamed] = await db
-      .select()
-      .from(organization)
-      .where(eq(organization.id, organizationRecord.id));
-    expect(renamed.name).toBe("Grace Hopper's Organization");
-    expect(renamed.slug).toBe(originalSlug);
-
-    await db
-      .update(organization)
-      .set({ name: "Stale Organization Name" })
-      .where(eq(organization.id, organizationRecord.id));
-    const synced = await ensurePersonalOrganization({
-      id: createdUser.id,
-      name: "Grace Hopper",
-      email,
-    });
-    expect(synced.name).toBe("Grace Hopper's Organization");
-    expect(synced.slug).toBe(originalSlug);
+      .from(member)
+      .where(eq(member.userId, oauthUser.id));
+    expect(memberships).toEqual([]);
   });
 
   it("sends password reset only for accounts with an active password", async () => {

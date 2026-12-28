@@ -153,6 +153,57 @@ describe("AuthForms", () => {
 
     expect(screen.getByLabelText("Email")).toHaveValue("user@example.com");
   });
+
+  it("prefills the invited email and carries the safe return path through sign in and sign up", async () => {
+    signInEmail.mockResolvedValue({ data: null, error: null });
+    requestSignupAction.mockResolvedValue({
+      status: "success",
+      message: "Check your email for a verification link.",
+    });
+    renderWithToast(
+      <AuthForms
+        initialEmail="invitee@example.com"
+        callbackURL="/invitations/token-1"
+        next="/invitations/token-1"
+      />,
+    );
+
+    expect(screen.getByLabelText("Email")).toHaveValue("invitee@example.com");
+
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(
+      within(document.getElementById("auth-signin-panel")!).getByRole(
+        "button",
+        { name: "Sign in", hidden: true },
+      ),
+    );
+
+    await waitFor(() => {
+      expect(signInEmail).toHaveBeenCalledWith({
+        email: "invitee@example.com",
+        password: "password123",
+        callbackURL: "/invitations/token-1",
+      });
+    });
+    expect(push).toHaveBeenCalledWith("/invitations/token-1");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Create account" }));
+    fireEvent.click(
+      within(document.getElementById("auth-signup-panel")!).getByRole(
+        "button",
+        { name: "Send verification link", hidden: true },
+      ),
+    );
+
+    await waitFor(() => {
+      expect(requestSignupAction).toHaveBeenCalledTimes(1);
+    });
+    const formData = requestSignupAction.mock.calls[0][1] as FormData;
+    expect(formData.get("email")).toBe("invitee@example.com");
+    expect(formData.get("next")).toBe("/invitations/token-1");
+  });
 });
 
 function submitPassword(password = "password123") {

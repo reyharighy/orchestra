@@ -18,6 +18,23 @@ import * as authSchema from "@/lib/db/auth-schema";
 import { sendPasswordResetEmail } from "@/lib/email/service";
 import { readEnv } from "@/lib/env";
 
+const BLOCKED_ORGANIZATION_PATHS = new Set([
+  "/organization/invite-member",
+  "/organization/accept-invitation",
+  "/organization/reject-invitation",
+  "/organization/cancel-invitation",
+  "/organization/list-invitations",
+  "/organization/get-invitation",
+  "/organization/update-member-role",
+  "/organization/remove-member",
+  "/organization/add-member",
+  "/organization/leave",
+  "/organization/create",
+  "/organization/update",
+  "/organization/delete",
+  "/organization/check-slug",
+]);
+
 function createAuth() {
   const socialProviders = getSocialProviderAuthConfigs();
   const trustedProviders = Object.keys(socialProviders);
@@ -71,6 +88,11 @@ function createAuth() {
     socialProviders,
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        if (BLOCKED_ORGANIZATION_PATHS.has(ctx.path)) {
+          throw new APIError("NOT_FOUND", {
+            message: "This organization action is handled by the application.",
+          });
+        }
         if (
           (ctx.path === "/change-password" || ctx.path === "/reset-password") &&
           typeof ctx.body?.newPassword === "string"
@@ -82,12 +104,7 @@ function createAuth() {
         }
       }),
     },
-    plugins: [
-      organization({
-        teams: { enabled: true },
-      }),
-      nextCookies(),
-    ],
+    plugins: [organization(), nextCookies()],
   });
 }
 

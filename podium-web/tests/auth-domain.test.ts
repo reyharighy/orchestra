@@ -20,29 +20,39 @@ import {
   validateProfileName,
 } from "../src/lib/auth/credentials";
 import {
-  buildPersonalOrganizationName,
-  getPersonalOrganizationDisplayName,
-  isPersonalOrganizationMetadata,
-} from "../src/lib/auth/organization-naming";
-import {
+  canAdministerProject,
+  canAdministerWorkspace,
+  canAssignWorkspaceAdmins,
   canCreateWorkspace,
+  canDeleteOrganization,
+  canManageOrganizationAdmins,
+  canManageOrganizationInvitations,
+  canManageOrganizationMembers,
+  canManageTeamsInOrganization,
   canProject,
+  canRemoveWorkspaceAdmin,
   canWorkspace,
-  getEffectiveProjectRole,
-  getEffectiveWorkspaceRole,
+  getEffectiveProjectGrantRole,
+  getEffectiveWorkspaceGrantRole,
+  getHumanProjectRole,
+  getProjectGrantAccessSummary,
+  getHumanWorkspaceRole,
   getPrimaryOrgRole,
-  highestScopeRole,
+  highestGrantRole,
   isOrgManagerRole,
+  isOrgOwner,
+  parseGrantRole,
+  parseOrgRole,
   parseOrgRoles,
-  parseScopeRole,
 } from "../src/lib/auth/permissions";
 import {
   EntityValidationError,
   MAX_ENTITY_NAME_LENGTH,
+  generateImmutableSlug,
   normalizeEntityName,
-  slugify,
   validateEntityName,
 } from "../src/lib/entities";
+import { getSafeReturnPath } from "../src/lib/safe-redirect";
 
 describe("email credentials", () => {
   it("normalizes email addresses", () => {
@@ -177,55 +187,20 @@ describe("placeholder names", () => {
   });
 });
 
-describe("personal organization naming", () => {
-  it("uses the current user name when present", () => {
-    expect(
-      getPersonalOrganizationDisplayName({
-        name: "  Ada Lovelace ",
-        email: "ada@example.com",
-      }),
-    ).toBe("Ada Lovelace");
-    expect(
-      buildPersonalOrganizationName({
-        name: "Ada Lovelace",
-        email: "ada@example.com",
-      }),
-    ).toBe("Ada Lovelace's Organization");
-  });
-
-  it("falls back to email when the name is missing or blank", () => {
-    expect(
-      getPersonalOrganizationDisplayName({
-        name: "   ",
-        email: "ada@example.com",
-      }),
-    ).toBe("ada@example.com");
-    expect(
-      buildPersonalOrganizationName({
-        name: null,
-        email: "ada@example.com",
-      }),
-    ).toBe("ada@example.com's Organization");
-    expect(getPersonalOrganizationDisplayName({})).toBe("Personal");
-  });
-
-  it("recognizes personal organization metadata", () => {
-    expect(isPersonalOrganizationMetadata('{"personal":true}')).toBe(true);
-    expect(isPersonalOrganizationMetadata('{"personal":false}')).toBe(false);
-    expect(isPersonalOrganizationMetadata("not-json")).toBe(false);
-    expect(isPersonalOrganizationMetadata(null)).toBe(false);
-  });
-});
-
 describe("organization roles", () => {
   it("parses single and combined roles", () => {
-    expect(parseOrgRoles("owner")).toEqual(["owner"]);
+    expect(parseOrgRole("owner")).toBe("owner");
+    expect(parseOrgRole(" admin ")).toBe("admin");
+    expect(parseOrgRole("custom-role")).toBeNull();
+    expect(parseOrgRole(null)).toBeNull();
     expect(parseOrgRoles("admin, member")).toEqual(["admin", "member"]);
     expect(parseOrgRoles("custom-role")).toEqual([]);
     expect(parseOrgRoles(null)).toEqual([]);
   });
 
   it("recognizes owners and admins as managers", () => {
+    expect(isOrgOwner("owner")).toBe(true);
+    expect(isOrgOwner("admin")).toBe(false);
     expect(isOrgManagerRole("owner")).toBe(true);
     expect(isOrgManagerRole("admin")).toBe(true);
     expect(isOrgManagerRole("member")).toBe(false);
@@ -240,81 +215,125 @@ describe("organization roles", () => {
     expect(getPrimaryOrgRole("unexpected")).toBeNull();
   });
 
-  it("only allows workspace creation by organization managers", () => {
+  it("enforces role authority boundaries", () => {
     expect(canCreateWorkspace("owner")).toBe(true);
     expect(canCreateWorkspace("admin")).toBe(true);
     expect(canCreateWorkspace("member")).toBe(false);
     expect(canCreateWorkspace(null)).toBe(false);
+
+    expect(canManageOrganizationInvitations("owner")).toBe(true);
+    expect(canManageOrganizationInvitations("admin")).toBe(true);
+    expect(canManageOrganizationInvitations("member")).toBe(false);
+
+    expect(canManageOrganizationMembers("admin")).toBe(true);
+    expect(canManageOrganizationAdmins("owner")).toBe(true);
+    expect(canManageOrganizationAdmins("admin")).toBe(false);
+    expect(canDeleteOrganization("owner")).toBe(true);
+    expect(canDeleteOrganization("admin")).toBe(false);
+    expect(canAssignWorkspaceAdmins("admin")).toBe(true);
+    expect(canAssignWorkspaceAdmins("member")).toBe(false);
+    expect(canRemoveWorkspaceAdmin("member", true)).toBe(true);
+    expect(canRemoveWorkspaceAdmin("admin", false)).toBe(true);
+    expect(canRemoveWorkspaceAdmin("member", false)).toBe(false);
+  });
+
+  it("grants delegated human access only through workspace-admin assignments", () => {
+    expect(canAdministerWorkspace("owner", false)).toBe(true);
+    expect(canAdministerWorkspace("admin", false)).toBe(true);
+    expect(canAdministerWorkspace("member", true)).toBe(true);
+    expect(canAdministerWorkspace("member", false)).toBe(false);
+    expect(canAdministerProject("member", true)).toBe(true);
+    expect(canAdministerProject("member", false)).toBe(false);
+    expect(canManageTeamsInOrganization("admin", false)).toBe(true);
+    expect(canManageTeamsInOrganization("member", true)).toBe(true);
+    expect(canManageTeamsInOrganization("member", false)).toBe(false);
+    expect(getHumanWorkspaceRole("member", true)).toBe("admin");
+    expect(getHumanWorkspaceRole("member", false)).toBe("none");
+    expect(getHumanProjectRole("owner", false)).toBe("admin");
+    expect(getHumanProjectRole("member", false)).toBe("none");
   });
 });
 
-describe("scope roles", () => {
-  it("parses scope roles", () => {
-    expect(parseScopeRole("admin")).toBe("admin");
-    expect(parseScopeRole("editor")).toBe("editor");
-    expect(parseScopeRole("viewer")).toBe("viewer");
-    expect(parseScopeRole("owner")).toBeNull();
+describe("grant roles and agent execution scope", () => {
+  it("parses grant roles (editor/viewer only)", () => {
+    expect(parseGrantRole("editor")).toBe("editor");
+    expect(parseGrantRole("viewer")).toBe("viewer");
+    expect(parseGrantRole("admin")).toBeNull();
+    expect(parseGrantRole("owner")).toBeNull();
+    expect(parseGrantRole(null)).toBeNull();
   });
 
-  it("picks the highest role", () => {
-    expect(highestScopeRole(["viewer", "editor", null])).toBe("editor");
-    expect(highestScopeRole(["viewer", "admin", "editor"])).toBe("admin");
-    expect(highestScopeRole([null, undefined])).toBeNull();
-  });
-
-  it("gives organization managers implicit admin access", () => {
-    expect(getEffectiveWorkspaceRole("owner", [])).toBe("admin");
-    expect(getEffectiveWorkspaceRole("admin", [])).toBe("admin");
-    expect(getEffectiveWorkspaceRole("member", ["viewer"])).toBe("viewer");
-    expect(getEffectiveWorkspaceRole("member", [])).toBeNull();
+  it("picks the highest grant role", () => {
+    expect(highestGrantRole(["viewer", "editor", null])).toBe("editor");
+    expect(highestGrantRole(["viewer", "editor"])).toBe("editor");
+    expect(highestGrantRole([null, undefined])).toBeNull();
   });
 
   it("inherits workspace grants into projects and unions project grants", () => {
-    expect(getEffectiveProjectRole("member", ["viewer"], [])).toBe("viewer");
-    expect(getEffectiveProjectRole("member", ["viewer"], ["editor"])).toBe(
-      "editor",
-    );
-    expect(getEffectiveProjectRole("member", ["admin"], ["viewer"])).toBe(
-      "admin",
-    );
-    expect(getEffectiveProjectRole("member", [], ["viewer"])).toBe("viewer");
-    expect(getEffectiveProjectRole("member", [], [])).toBeNull();
-    expect(getEffectiveProjectRole("admin", [], [])).toBe("admin");
+    expect(getEffectiveWorkspaceGrantRole(["viewer"])).toBe("viewer");
+    expect(getEffectiveWorkspaceGrantRole([])).toBeNull();
+    expect(getEffectiveProjectGrantRole(["viewer"], [])).toBe("viewer");
+    expect(getEffectiveProjectGrantRole(["viewer"], ["editor"])).toBe("editor");
+    expect(getEffectiveProjectGrantRole([], ["viewer"])).toBe("viewer");
+    expect(getEffectiveProjectGrantRole([], [])).toBeNull();
   });
 
-  it("checks workspace actions by role", () => {
+  it("summarizes effective project access sources and no-effect project grants", () => {
+    expect(getProjectGrantAccessSummary(null, null)).toBeNull();
+    expect(getProjectGrantAccessSummary("viewer", null)).toEqual({
+      role: "viewer",
+      source: "workspace",
+      projectGrantHasNoEffect: false,
+    });
+    expect(getProjectGrantAccessSummary(null, "editor")).toEqual({
+      role: "editor",
+      source: "project",
+      projectGrantHasNoEffect: false,
+    });
+    expect(getProjectGrantAccessSummary("viewer", "editor")).toEqual({
+      role: "editor",
+      source: "workspace_and_project",
+      projectGrantHasNoEffect: false,
+    });
+    expect(getProjectGrantAccessSummary("editor", "viewer")).toEqual({
+      role: "editor",
+      source: "workspace_and_project",
+      projectGrantHasNoEffect: true,
+    });
+    expect(getProjectGrantAccessSummary("editor", "editor")).toEqual({
+      role: "editor",
+      source: "workspace_and_project",
+      projectGrantHasNoEffect: true,
+    });
+  });
+
+  it("checks human workspace and project actions only for admin capability", () => {
     expect(canWorkspace("admin", "create_project")).toBe(true);
-    expect(canWorkspace("editor", "create_project")).toBe(true);
-    expect(canWorkspace("editor", "delete")).toBe(false);
-    expect(canWorkspace("viewer", "create_project")).toBe(false);
-    expect(canWorkspace("viewer", "read")).toBe(true);
+    expect(canWorkspace("admin", "manage_access")).toBe(true);
+    expect(canWorkspace("none", "read")).toBe(false);
     expect(canWorkspace(null, "read")).toBe(false);
-  });
 
-  it("checks project actions by role", () => {
     expect(canProject("admin", "delete")).toBe(true);
-    expect(canProject("editor", "update")).toBe(true);
-    expect(canProject("editor", "delete")).toBe(false);
-    expect(canProject("viewer", "update")).toBe(false);
-    expect(canProject("viewer", "read")).toBe(true);
+    expect(canProject("admin", "manage_access")).toBe(true);
+    expect(canProject("none", "read")).toBe(false);
     expect(canProject(null, "read")).toBe(false);
   });
 });
 
-describe("slugify", () => {
-  it("normalizes names into URL-safe slugs", () => {
-    expect(slugify("  Research & Models  ")).toBe("research-models");
-    expect(slugify("Café déjà vu")).toBe("cafe-deja-vu");
-    expect(slugify("---")).toBe("");
-    expect(slugify("A".repeat(100))).toHaveLength(48);
+describe("immutable slugs", () => {
+  it("generates random non-name-based slugs", () => {
+    const first = generateImmutableSlug();
+    const second = generateImmutableSlug();
+    expect(first).toMatch(/^[0-9a-f]{16}$/);
+    expect(second).toMatch(/^[0-9a-f]{16}$/);
+    expect(first).not.toBe(second);
   });
 });
 
 describe("validateEntityName", () => {
-  it("normalizes whitespace and returns a slug", () => {
+  it("normalizes whitespace and returns only the name", () => {
     expect(validateEntityName("  My   Workspace \n")).toEqual({
       name: "My Workspace",
-      slug: "my-workspace",
     });
   });
 
@@ -327,6 +346,14 @@ describe("validateEntityName", () => {
     expect(() => validateEntityName("!!!")).toThrow(EntityValidationError);
   });
 
+  it("accepts Unicode-only names now that slugs are random identifiers", () => {
+    expect(validateEntityName("研究開発")).toEqual({ name: "研究開発" });
+    expect(validateEntityName("模型登録")).toEqual({ name: "模型登録" });
+    expect(validateEntityName("Café déjà vu")).toEqual({
+      name: "Café déjà vu",
+    });
+  });
+
   it("rejects names longer than the limit", () => {
     expect(() =>
       validateEntityName("a".repeat(MAX_ENTITY_NAME_LENGTH + 1)),
@@ -335,5 +362,19 @@ describe("validateEntityName", () => {
 
   it("normalizes names with tabs and repeated spaces", () => {
     expect(normalizeEntityName("  Alpha\t\tBeta  ")).toBe("Alpha Beta");
+  });
+});
+
+describe("safe return paths", () => {
+  it("accepts local paths and rejects external or unsafe values", () => {
+    expect(getSafeReturnPath("/invitations/abc")).toBe("/invitations/abc");
+    expect(getSafeReturnPath("/dashboard?tab=teams")).toBe(
+      "/dashboard?tab=teams",
+    );
+    expect(getSafeReturnPath("https://evil.example")).toBeNull();
+    expect(getSafeReturnPath("//evil.example")).toBeNull();
+    expect(getSafeReturnPath("/\\evil.example")).toBeNull();
+    expect(getSafeReturnPath("/api/auth/session")).toBeNull();
+    expect(getSafeReturnPath(42)).toBeNull();
   });
 });

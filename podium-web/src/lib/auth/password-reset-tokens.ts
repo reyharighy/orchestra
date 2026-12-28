@@ -84,8 +84,7 @@ export async function deletePasswordResetTokensForUser(
     );
 }
 
-export type PasswordResetTokenValidationStatus =
-  "valid" | "invalid" | "expired";
+export type PasswordResetTokenValidationStatus = "valid" | "invalid";
 
 export async function validatePasswordResetToken(
   rawToken: unknown,
@@ -101,6 +100,6 @@ export async function validatePasswordResetToken(
     .limit(1);
 
   if (!row) return "invalid";
-  if (row.expiresAt.getTime() <= Date.now()) return "expired";
+  if (row.expiresAt.getTime() <= Date.now()) return "invalid";
   return "valid";
 }

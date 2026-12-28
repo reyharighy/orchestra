@@ -21,9 +21,11 @@ function getSignInErrorMessage(error: { code?: string }): string {
 export function EmailSignInForm({
   email,
   formRef,
+  callbackURL = "/dashboard",
 }: {
   email: string;
   formRef?: Ref<HTMLFormElement>;
+  callbackURL?: string;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -46,7 +48,7 @@ export function EmailSignInForm({
       const { error: signInError } = await authClient.signIn.email({
         email: normalizedEmail,
         password,
-        callbackURL: "/dashboard",
+        callbackURL,
       });
 
       if (signInError) {
@@ -55,7 +57,7 @@ export function EmailSignInForm({
         return;
       }
 
-      router.push("/dashboard");
+      router.push(callbackURL);
       router.refresh();
     } catch {
       toast.error("We couldn't sign you in. Please try again.");
