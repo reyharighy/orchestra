@@ -38,6 +38,24 @@ services:
       retries: 30
       start_period: 90s
 
+  cleanup-worker:
+    image: node:24-bookworm-slim
+    build: !reset null
+    env_file: !override
+      - .env.development
+    environment:
+      NODE_ENV: development
+    volumes: !override
+      - .:/app
+      - podium-web-node-modules:/app/node_modules
+    working_dir: /app
+    command: ["node", "scripts/cleanup-worker.mjs"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      podium-web:
+        condition: service_healthy
+
 volumes:
   podium-web-node-modules:
   podium-web-next-cache:
