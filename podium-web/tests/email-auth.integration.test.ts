@@ -898,7 +898,7 @@ describeDb("email authentication with a real database", () => {
   });
 
   it("asks configured social providers for their sign-in prompts", async () => {
-    const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+    const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3100";
     const providers = [
       {
         provider: "google",
@@ -973,7 +973,7 @@ describeDb("email authentication with a real database", () => {
     expect(completed.status).toBe("success");
 
     const auth = getAuth();
-    const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+    const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3100";
 
     function responseCookieHeader(response: Response): string {
       const headers = response.headers as Headers & {

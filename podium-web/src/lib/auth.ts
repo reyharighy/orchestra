@@ -40,7 +40,7 @@ function createAuth() {
   const trustedProviders = Object.keys(socialProviders);
 
   return betterAuth({
-    baseURL: readEnv("BETTER_AUTH_URL") ?? "http://localhost:3000",
+    baseURL: readEnv("BETTER_AUTH_URL") ?? "http://localhost:3100",
     ...(readEnv("BETTER_AUTH_SECRET")
       ? { secret: readEnv("BETTER_AUTH_SECRET") }
       : {}),

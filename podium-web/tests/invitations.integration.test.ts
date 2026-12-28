@@ -852,7 +852,7 @@ describeDb("organization invitations and access grants", () => {
 
   it("blocks Better Auth built-in organization mutation and invitation endpoints", async () => {
     const auth = getAuth();
-    const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+    const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3100";
 
     for (const path of [
       "/organization/invite-member",

@@ -52,7 +52,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "127.0.0.1:${PODIUM_WEB_PORT:-3000}:3000"
+      - "127.0.0.1:${PODIUM_WEB_PORT:-3100}:3000"
     restart: unless-stopped
     logging: *default-logging
 

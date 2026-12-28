@@ -1565,7 +1565,7 @@ describeDb("resource, team, and access management", () => {
     });
 
     const auth = getAuth();
-    const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+    const origin = process.env.BETTER_AUTH_URL ?? "http://localhost:3100";
     const signInResponse = await auth.handler(
       new Request(`${origin}/api/auth/sign-in/email`, {
         method: "POST",
