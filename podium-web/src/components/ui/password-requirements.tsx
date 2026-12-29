@@ -15,7 +15,9 @@ export function PasswordRequirements({ password }: { password: string }) {
           key={requirement.id}
           data-met={requirement.met}
           className={`flex items-center gap-1.5 ${
-            requirement.met ? "text-emerald-700" : "text-slate-500"
+            requirement.met
+              ? "text-emerald-700 dark:text-emerald-400"
+              : "text-muted-foreground"
           }`}
         >
           {requirement.met ? (
@@ -23,7 +25,7 @@ export function PasswordRequirements({ password }: { password: string }) {
           ) : (
             <X
               aria-hidden="true"
-              className="size-3.5 shrink-0 text-slate-400"
+              className="size-3.5 shrink-0 text-muted-foreground/70"
             />
           )}
           <span>{requirement.label}</span>
@@ -50,7 +52,7 @@ export function PasswordMatchHint({
     <p
       aria-live="polite"
       className={`mt-1.5 text-xs leading-5 ${
-        matches ? "text-emerald-700" : "text-rose-600"
+        matches ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"
       }`}
     >
       {matches ? "Passwords match." : "Passwords do not match."}

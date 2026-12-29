@@ -5,7 +5,7 @@ export function ProviderIcon({ provider }: { provider: string }) {
     return <GoogleIcon className="size-[18px]" />;
   }
   if (provider === "github") {
-    return <GitHubIcon className="size-5 text-slate-900" />;
+    return <GitHubIcon className="size-5 text-foreground" />;
   }
   if (provider === "discord") {
     return <DiscordIcon className="size-5 text-[#5865F2]" />;

@@ -3,6 +3,9 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useState, type InputHTMLAttributes } from "react";
 
+import { textFieldClass } from "@/components/ui/type";
+import { cn } from "@/lib/utils";
+
 type PasswordInputProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
   "type" | "className"
@@ -18,12 +21,12 @@ export function PasswordInput({
   const [visible, setVisible] = useState(false);
 
   return (
-    <div className="relative mt-1.5">
+    <div className="relative">
       <input
         {...props}
         type={visible ? "text" : "password"}
         disabled={disabled}
-        className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 pr-11 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-50"
+        className={cn(textFieldClass, "pr-11")}
       />
       <button
         type="button"
@@ -36,7 +39,7 @@ export function PasswordInput({
             : `Show ${label.toLowerCase()}`
         }
         aria-pressed={visible}
-        className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition-colors hover:text-slate-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:text-slate-300"
+        className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
       >
         {visible ? (
           <EyeOff aria-hidden="true" className="size-4" />
