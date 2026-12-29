@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 
-import { BrandMark } from "@/components/brand-mark";
+import { AuthPageShell } from "@/components/auth-shell";
+import { titleClass } from "@/components/ui/type";
 import {
   filterConfiguredProviders,
   formatOAuthProviderList,
@@ -47,7 +47,7 @@ async function SignInOrCreatePanel({
 
   return (
     <>
-      <p className="mb-6 mt-2 text-sm leading-6 text-slate-600">
+      <p className="mb-6 text-sm leading-6 text-muted-foreground">
         {hasConfiguredProvider
           ? `Continue with ${configuredProviderList}, or use your email to sign in or create an account.`
           : "Use your email to sign in or create an account."}
@@ -59,11 +59,11 @@ async function SignInOrCreatePanel({
 
       {hasConfiguredProvider ? (
         <div className="my-6 flex items-center gap-3">
-          <span className="h-px flex-1 bg-slate-200" />
-          <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+          <span className="h-px flex-1 bg-border" />
+          <span className="text-[10px] font-medium tracking-[0.16em] text-muted-foreground uppercase">
             or continue with email
           </span>
-          <span className="h-px flex-1 bg-slate-200" />
+          <span className="h-px flex-1 bg-border" />
         </div>
       ) : null}
 
@@ -82,34 +82,25 @@ export default function SignInOrCreatePage({
   searchParams: SignInOrCreateSearchParams;
 }) {
   return (
-    <main className="flex min-h-screen flex-col bg-slate-50">
-      <header className="mx-auto flex min-h-[76px] w-full max-w-5xl items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
-        <BrandMark />
-        <Link
-          href="/"
-          className="text-sm font-medium text-slate-600 transition hover:text-slate-950"
+    <AuthPageShell backHref="/" backLabel="Back home">
+      <p className="text-[10px] font-medium tracking-[0.16em] text-muted-foreground uppercase">
+        Podium
+      </p>
+      <h1 className={`mt-3 ${titleClass}`}>Sign in or create account</h1>
+      <div className="mt-6 border-t border-border pt-6">
+        <Suspense
+          fallback={
+            <div aria-hidden="true" className="space-y-3">
+              <div className="workspace-skeleton h-4 w-full" />
+              <div className="workspace-skeleton h-11 w-full" />
+              <div className="workspace-skeleton h-11 w-full" />
+              <div className="workspace-skeleton h-11 w-full" />
+            </div>
+          }
         >
-          Back home
-        </Link>
-      </header>
-
-      <div className="flex flex-1 items-center justify-center px-4 pb-16 pt-4 sm:px-6">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
-            Sign in or create account
-          </h1>
-          <Suspense
-            fallback={
-              <div
-                aria-hidden="true"
-                className="h-96 animate-pulse rounded-xl bg-slate-100"
-              />
-            }
-          >
-            <SignInOrCreatePanel searchParams={searchParams} />
-          </Suspense>
-        </div>
+          <SignInOrCreatePanel searchParams={searchParams} />
+        </Suspense>
       </div>
-    </main>
+    </AuthPageShell>
   );
 }

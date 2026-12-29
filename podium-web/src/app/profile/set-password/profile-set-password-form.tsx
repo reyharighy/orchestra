@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import {
   PasswordMatchHint,
@@ -66,11 +67,11 @@ export function ProfileSetPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
+    <form onSubmit={handleSubmit} className="grid gap-4">
+      <div className="grid gap-1.5">
         <label
           htmlFor="profile-set-password-password"
-          className="block text-sm font-medium text-slate-800"
+          className="text-sm text-foreground"
         >
           New password
         </label>
@@ -90,10 +91,10 @@ export function ProfileSetPasswordForm({ token }: { token: string }) {
         <PasswordRequirements password={password} />
       </div>
 
-      <div>
+      <div className="grid gap-1.5">
         <label
           htmlFor="profile-set-password-confirm"
-          className="block text-sm font-medium text-slate-800"
+          className="text-sm text-foreground"
         >
           Confirm new password
         </label>
@@ -116,13 +117,9 @@ export function ProfileSetPasswordForm({ token }: { token: string }) {
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={!canSubmit}
-        className="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-      >
+      <Button type="submit" disabled={!canSubmit} className="w-full">
         {pending ? "Saving password…" : "Set password"}
-      </button>
+      </Button>
     </form>
   );
 }

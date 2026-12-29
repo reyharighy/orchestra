@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import {
   PasswordMatchHint,
@@ -72,11 +73,11 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
+    <form onSubmit={handleSubmit} className="grid gap-4">
+      <div className="grid gap-1.5">
         <label
           htmlFor="reset-password-password"
-          className="block text-sm font-medium text-slate-800"
+          className="text-sm text-foreground"
         >
           New password
         </label>
@@ -96,10 +97,10 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         <PasswordRequirements password={password} />
       </div>
 
-      <div>
+      <div className="grid gap-1.5">
         <label
           htmlFor="reset-password-confirm"
-          className="block text-sm font-medium text-slate-800"
+          className="text-sm text-foreground"
         >
           Confirm new password
         </label>
@@ -122,19 +123,15 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={!canSubmit}
-        className="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-      >
+      <Button type="submit" disabled={!canSubmit} className="w-full">
         {pending ? "Saving password…" : "Save new password"}
-      </button>
+      </Button>
 
-      <p className="text-center text-sm text-slate-600">
+      <p className="text-center text-sm text-muted-foreground">
         Need a new link?{" "}
         <Link
           href="/forgot-password"
-          className="font-medium text-slate-950 underline-offset-2 hover:underline"
+          className="font-medium text-foreground underline-offset-4 hover:underline"
         >
           Request a new reset link
         </Link>

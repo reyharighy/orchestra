@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, type Ref } from "react";
 
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast-provider";
 import { useEmailSendCooldown } from "@/lib/auth/use-email-send-cooldown";
 
@@ -42,20 +43,16 @@ export function SignUpForm({
   }, [startCooldown, state, toast]);
 
   return (
-    <form ref={formRef} action={formAction} className="space-y-4">
+    <form ref={formRef} action={formAction} className="grid gap-4">
       <input type="hidden" name="email" value={email} />
       {next ? <input type="hidden" name="next" value={next} /> : null}
 
-      <p className="text-xs leading-5 text-slate-500">
+      <p className="text-xs leading-5 text-muted-foreground">
         We&apos;ll email you a verification link. It expires in 15 minutes.
         You&apos;ll set your password after verifying your email.
       </p>
 
-      <button
-        type="submit"
-        disabled={isPending || active}
-        className="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-      >
+      <Button type="submit" disabled={isPending || active} className="w-full">
         {isPending
           ? "Sending link…"
           : active
@@ -63,7 +60,7 @@ export function SignUpForm({
             : state.status === "success"
               ? "Resend verification link"
               : "Send verification link"}
-      </button>
+      </Button>
     </form>
   );
 }

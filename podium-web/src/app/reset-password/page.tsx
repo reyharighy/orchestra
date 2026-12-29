@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { BrandMark } from "@/components/brand-mark";
+import { AuthPageShell } from "@/components/auth-shell";
 import { PageToast } from "@/components/page-toast";
+import { eyebrowClass, titleClass } from "@/components/ui/type";
 import { validatePasswordResetToken } from "@/lib/auth/password-reset-tokens";
 
 import { ResetPasswordForm } from "./reset-password-form";
@@ -27,14 +28,14 @@ async function ResetPasswordContent({
           kind="error"
           message="This reset link is invalid or has expired. Request a new one."
         />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
-            Reset link invalid or expired
-          </h1>
-        </div>
+        <p className={eyebrowClass}>Password reset</p>
+        <h1 className={titleClass}>Reset link invalid or expired</h1>
+        <p className="text-sm leading-6 text-muted-foreground">
+          This reset link is invalid or has expired. Request a new one.
+        </p>
         <Link
           href="/forgot-password"
-          className="text-sm font-medium text-slate-950 underline-offset-2 hover:underline"
+          className="inline-block text-sm font-medium text-foreground underline underline-offset-4"
         >
           Request a new reset link
         </Link>
@@ -44,19 +45,15 @@ async function ResetPasswordContent({
 
   return (
     <>
-      <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Password reset
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
-          Choose a new password
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          This link expires 15 minutes after it was requested. Resetting your
-          password signs you out on all devices.
-        </p>
+      <p className={eyebrowClass}>Password reset</p>
+      <h1 className={`mt-3 ${titleClass}`}>Choose a new password</h1>
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+        This link expires 15 minutes after it was requested. Resetting your
+        password signs you out on all devices.
+      </p>
+      <div className="mt-6 border-t border-border pt-6">
+        <ResetPasswordForm token={token} />
       </div>
-      <ResetPasswordForm token={token} />
     </>
   );
 }
@@ -67,31 +64,19 @@ export default function ResetPasswordPage({
   searchParams: ResetPasswordSearchParams;
 }) {
   return (
-    <main className="flex min-h-screen flex-col bg-slate-50">
-      <header className="mx-auto flex min-h-[76px] w-full max-w-5xl items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
-        <BrandMark />
-        <Link
-          href="/"
-          className="text-sm font-medium text-slate-600 transition hover:text-slate-950"
-        >
-          Back home
-        </Link>
-      </header>
-
-      <div className="flex flex-1 items-center justify-center px-4 pb-16 pt-4 sm:px-6">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <Suspense
-            fallback={
-              <div
-                aria-hidden="true"
-                className="h-64 animate-pulse rounded-xl bg-slate-100"
-              />
-            }
-          >
-            <ResetPasswordContent searchParams={searchParams} />
-          </Suspense>
-        </div>
-      </div>
-    </main>
+    <AuthPageShell backHref="/sign-in-or-create" backLabel="Back to sign in">
+      <Suspense
+        fallback={
+          <div aria-hidden="true" className="grid gap-3">
+            <div className="workspace-skeleton h-3 w-24" />
+            <div className="workspace-skeleton h-8 w-56" />
+            <div className="workspace-skeleton h-4 w-full" />
+            <div className="workspace-skeleton h-11 w-full" />
+          </div>
+        }
+      >
+        <ResetPasswordContent searchParams={searchParams} />
+      </Suspense>
+    </AuthPageShell>
   );
 }

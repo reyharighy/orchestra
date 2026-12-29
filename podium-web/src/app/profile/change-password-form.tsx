@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import {
   PasswordMatchHint,
@@ -99,19 +100,19 @@ export function ChangePasswordForm({ email }: { email: string }) {
 
   return (
     <>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
+      <form onSubmit={handleSubmit} className="grid max-w-md gap-4">
+        <div className="grid gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="change-password-current"
-              className="block text-sm font-medium text-slate-800"
+              className="text-sm text-foreground"
             >
               Current password
             </label>
             <button
               type="button"
               onClick={() => setResetDialogOpen(true)}
-              className="text-xs font-medium text-slate-600 underline-offset-2 hover:text-slate-950 hover:underline"
+              className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               Forgot your password?
             </button>
@@ -130,10 +131,10 @@ export function ChangePasswordForm({ email }: { email: string }) {
           />
         </div>
 
-        <div>
+        <div className="grid gap-1.5">
           <label
             htmlFor="change-password-new"
-            className="block text-sm font-medium text-slate-800"
+            className="text-sm text-foreground"
           >
             New password
           </label>
@@ -152,16 +153,16 @@ export function ChangePasswordForm({ email }: { email: string }) {
           />
           <PasswordRequirements password={newPassword} />
           {sameAsCurrent ? (
-            <p className="mt-1.5 text-xs leading-5 text-rose-600">
+            <p className="text-xs leading-5 text-destructive">
               New password must be different from your current password.
             </p>
           ) : null}
         </div>
 
-        <div>
+        <div className="grid gap-1.5">
           <label
             htmlFor="change-password-confirm"
-            className="block text-sm font-medium text-slate-800"
+            className="text-sm text-foreground"
           >
             Confirm new password
           </label>
@@ -184,18 +185,16 @@ export function ChangePasswordForm({ email }: { email: string }) {
           />
         </div>
 
-        <p className="text-xs leading-5 text-slate-500">
+        <p className="text-xs leading-5 text-muted-foreground">
           Changing your password signs you out on other devices. This browser
           stays signed in.
         </p>
 
-        <button
-          type="submit"
-          disabled={!canSubmit}
-          className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-        >
-          {pending ? "Updating password…" : "Change password"}
-        </button>
+        <div>
+          <Button type="submit" disabled={!canSubmit}>
+            {pending ? "Updating password…" : "Change password"}
+          </Button>
+        </div>
       </form>
 
       <PasswordResetDialog

@@ -1,10 +1,15 @@
-import { Suspense } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/app-shell";
+import { AppShellSkeleton } from "@/components/app-shell-frame";
+import { PageHeader } from "@/components/ui/page-header";
+import { Section } from "@/components/ui/section";
 import { getUserProfile } from "@/lib/auth/profile";
 import { getConfiguredSocialProviders } from "@/lib/auth/providers/config";
 import { requireSession } from "@/lib/auth/session";
+import { getShellViewData } from "@/lib/auth/shell";
 
 import { ChangePasswordForm } from "./change-password-form";
 import { LinkedAccounts } from "./linked-accounts";
@@ -17,25 +22,17 @@ type ProfileSearchParams = Promise<{
   error?: string | string[];
 }>;
 
-function ProfileSkeleton() {
-  return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="h-8 w-40 animate-pulse rounded bg-slate-200" />
-      <div className="mt-6 h-40 animate-pulse rounded-2xl border border-slate-200 bg-white" />
-      <div className="mt-4 h-36 animate-pulse rounded-2xl border border-slate-200 bg-white" />
-    </div>
-  );
-}
-
 async function ProfileContent({
   searchParams,
 }: {
   searchParams: ProfileSearchParams;
 }) {
+  await io();
   const session = await requireSession();
-  const [profile, params] = await Promise.all([
+  const [profile, params, shell] = await Promise.all([
     getUserProfile(session.user.id),
     searchParams,
+    getShellViewData(session),
   ]);
   const configuredProviders = getConfiguredSocialProviders();
 
@@ -44,55 +41,44 @@ async function ProfileContent({
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <AppHeader
-        user={{ name: profile.name, email: profile.email }}
-        current="profile"
-      />
+    <AppShell data={shell}>
+      <div className="mx-auto w-full max-w-6xl px-4 py-8">
+        <PageHeader
+          eyebrow="Account"
+          title="Profile"
+          description="Manage your display name, linked sign-in accounts, and password."
+        />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
-            Profile
-          </h1>
-        </div>
-
-        <div className="mt-8 space-y-4">
+        <div className="mt-8 grid gap-10">
           <LinkFeedback linked={params.linked} error={params.error} />
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-            <h2 className="text-base font-semibold text-slate-950">
-              Profile details
-            </h2>
-            <dl className="mt-3 space-y-2 text-sm">
+          <Section title="Profile details">
+            <dl className="text-sm">
               <div className="flex flex-wrap gap-x-2">
-                <dt className="font-medium text-slate-500">Email</dt>
-                <dd className="text-slate-900">{profile.email}</dd>
+                <dt className="text-muted-foreground">Email</dt>
+                <dd>{profile.email}</dd>
               </div>
             </dl>
-            <div className="mt-5 border-t border-slate-100 pt-5">
+            <div className="mt-4">
               <ProfileNameForm currentName={profile.name} />
             </div>
-          </section>
+          </Section>
 
           <LinkedAccounts
             providers={profile.providers}
             configuredProviders={configuredProviders}
           />
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-            <h2 className="text-base font-semibold text-slate-950">Password</h2>
-            <div className="mt-3">
-              {profile.hasPassword ? (
-                <ChangePasswordForm email={profile.email} />
-              ) : (
-                <SetPasswordSection />
-              )}
-            </div>
-          </section>
+          <Section title="Password">
+            {profile.hasPassword ? (
+              <ChangePasswordForm email={profile.email} />
+            ) : (
+              <SetPasswordSection />
+            )}
+          </Section>
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
 
@@ -102,10 +88,8 @@ export default function ProfilePage({
   searchParams: ProfileSearchParams;
 }) {
   return (
-    <div className="min-h-screen bg-slate-50">
-      <Suspense fallback={<ProfileSkeleton />}>
-        <ProfileContent searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<AppShellSkeleton />}>
+      <ProfileContent searchParams={searchParams} />
+    </Suspense>
   );
 }

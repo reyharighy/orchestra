@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 
 import { PageToast } from "@/components/page-toast";
 import { SignOutButton } from "@/components/sign-out-button";
+import { Button } from "@/components/ui/button";
+import { eyebrowClass, titleClass } from "@/components/ui/type";
 import { getOrgRole } from "@/lib/auth/authorization";
 import { normalizeEmail } from "@/lib/auth/credentials";
 import {
@@ -11,6 +13,7 @@ import {
   getInvitationPreview,
 } from "@/lib/auth/invitations";
 import { getSession } from "@/lib/auth/session";
+import { formatDateTimeUtc } from "@/lib/format-date";
 
 import { acceptInvitationAction } from "../../dashboard/actions";
 import { ActionForm } from "../../dashboard/action-form";
@@ -23,27 +26,21 @@ function InvitationUnavailable() {
   return (
     <div className="space-y-4">
       <PageToast kind="error" message={INVALID_OR_EXPIRED_INVITATION_MESSAGE} />
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Organization invitation
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
-          Invitation unavailable
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          {INVALID_OR_EXPIRED_INVITATION_MESSAGE}
-        </p>
-      </div>
-      <div className="flex flex-col gap-2 text-sm">
+      <p className={eyebrowClass}>Organization invitation</p>
+      <h1 className={titleClass}>Invitation unavailable</h1>
+      <p className="text-sm leading-6 text-muted-foreground">
+        {INVALID_OR_EXPIRED_INVITATION_MESSAGE}
+      </p>
+      <div className="flex flex-col gap-2 border-t border-border pt-4 text-sm">
         <Link
           href="/sign-in-or-create"
-          className="font-medium text-slate-950 underline-offset-2 hover:underline"
+          className="font-medium text-foreground underline underline-offset-4"
         >
           Go to sign in or create account
         </Link>
         <Link
           href="/"
-          className="font-medium text-slate-600 underline-offset-2 hover:text-slate-950 hover:underline"
+          className="font-medium text-muted-foreground underline underline-offset-4"
         >
           Back home
         </Link>
@@ -78,23 +75,21 @@ export async function InvitationContent({ token }: InvitationContentProps) {
           kind="error"
           message={`This invitation was sent to ${preview.invitation.email}.`}
         />
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Organization invitation
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
-            Sign in with the invited email
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            This invitation was sent to{" "}
-            <span className="font-medium">{preview.invitation.email}</span>, but
-            you are signed in as{" "}
-            <span className="font-medium">{session.user.email}</span>. Sign out,
-            then open this invitation link again and sign in with the invited
-            email.
-          </p>
-        </div>
-        <div>
+        <p className={eyebrowClass}>Organization invitation</p>
+        <h1 className={titleClass}>Sign in with the invited email</h1>
+        <p className="text-sm leading-6 text-muted-foreground">
+          This invitation was sent to{" "}
+          <span className="font-medium text-foreground">
+            {preview.invitation.email}
+          </span>
+          , but you are signed in as{" "}
+          <span className="font-medium text-foreground">
+            {session.user.email}
+          </span>
+          . Sign out, then open this invitation link again and sign in with the
+          invited email.
+        </p>
+        <div className="border-t border-border pt-4">
           <SignOutButton />
         </div>
       </div>
@@ -109,51 +104,41 @@ export async function InvitationContent({ token }: InvitationContentProps) {
     if (!currentRole) {
       return (
         <div className="space-y-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Organization invitation
-            </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
-              Invitation no longer active
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              This invitation was already accepted, but you are no longer a
-              member of{" "}
-              <span className="font-medium">{preview.organizationName}</span>.
-              Ask an organization admin to send a new invitation.
-            </p>
-          </div>
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
-          >
-            Go to dashboard
-          </Link>
+          <p className={eyebrowClass}>Organization invitation</p>
+          <h1 className={titleClass}>Invitation no longer active</h1>
+          <p className="text-sm leading-6 text-muted-foreground">
+            This invitation was already accepted, but you are no longer a member
+            of{" "}
+            <span className="font-medium text-foreground">
+              {preview.organizationName}
+            </span>
+            . Ask an organization admin to send a new invitation.
+          </p>
+          <Button asChild>
+            <Link href="/dashboard">Go to dashboard</Link>
+          </Button>
         </div>
       );
     }
 
     return (
       <div className="space-y-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Organization invitation
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
-            Invitation already accepted
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            This invitation was already accepted to join{" "}
-            <span className="font-medium">{preview.organizationName}</span> as{" "}
-            <span className="font-medium">{session.user.email}</span>.
-          </p>
-        </div>
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
-        >
-          Go to dashboard
-        </Link>
+        <p className={eyebrowClass}>Organization invitation</p>
+        <h1 className={titleClass}>Invitation already accepted</h1>
+        <p className="text-sm leading-6 text-muted-foreground">
+          This invitation was already accepted to join{" "}
+          <span className="font-medium text-foreground">
+            {preview.organizationName}
+          </span>{" "}
+          as{" "}
+          <span className="font-medium text-foreground">
+            {session.user.email}
+          </span>
+          .
+        </p>
+        <Button asChild>
+          <Link href="/dashboard">Go to dashboard</Link>
+        </Button>
       </div>
     );
   }
@@ -163,53 +148,39 @@ export async function InvitationContent({ token }: InvitationContentProps) {
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Organization invitation
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
+        <p className={eyebrowClass}>Organization invitation</p>
+        <h1 className={`mt-3 ${titleClass}`}>
           Join {preview.organizationName}
         </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
           Review the invitation details below. Accepting is explicit and adds
           you to the organization as a member.
         </p>
       </div>
 
-      <dl className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Organization
-          </dt>
-          <dd className="mt-0.5 font-medium text-slate-900">
-            {preview.organizationName}
-          </dd>
+      <dl className="border-t border-border text-sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border py-3">
+          <dt className={eyebrowClass}>Organization</dt>
+          <dd className="font-medium">{preview.organizationName}</dd>
         </div>
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Invited by
-          </dt>
-          <dd className="mt-0.5 text-slate-900">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border py-3">
+          <dt className={eyebrowClass}>Invited by</dt>
+          <dd>
             {preview.inviterName}
             {preview.inviterEmail ? ` (${preview.inviterEmail})` : ""}
           </dd>
         </div>
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Invited email
-          </dt>
-          <dd className="mt-0.5 text-slate-900">{preview.invitation.email}</dd>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border py-3">
+          <dt className={eyebrowClass}>Invited email</dt>
+          <dd>{preview.invitation.email}</dd>
         </div>
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Status
-          </dt>
-          <dd className="mt-0.5 text-slate-900">
-            Pending · Expires {expiresAt.toISOString()}
-          </dd>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border py-3">
+          <dt className={eyebrowClass}>Status</dt>
+          <dd>Pending · Expires {formatDateTimeUtc(expiresAt)}</dd>
         </div>
       </dl>
 
-      <p className="text-xs leading-5 text-slate-500">
+      <p className="text-xs leading-5 text-muted-foreground">
         Organization membership does not grant workspace, project, or team
         access by itself. An organization owner or admin can assign a workspace
         admin role after you join.

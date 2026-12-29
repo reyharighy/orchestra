@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { BrandMark } from "@/components/brand-mark";
+import { AuthPageShell } from "@/components/auth-shell";
 import { PageToast } from "@/components/page-toast";
+import { eyebrowClass, titleClass } from "@/components/ui/type";
 import { validateProfileSetPasswordToken } from "@/lib/auth/profile";
 import { requireSession } from "@/lib/auth/session";
 
@@ -25,20 +26,18 @@ async function ProfileSetPasswordContent({
   if (status === "valid") {
     return (
       <>
-        <div className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Password setup
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
-            Set your password
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Choose a password for{" "}
-            <span className="font-medium">{session.user.email}</span>. You can
-            then sign in with it.
-          </p>
+        <p className={eyebrowClass}>Password setup</p>
+        <h1 className={`mt-3 ${titleClass}`}>Set your password</h1>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          Choose a password for{" "}
+          <span className="font-medium text-foreground">
+            {session.user.email}
+          </span>
+          . You can then sign in with it.
+        </p>
+        <div className="mt-6 border-t border-border pt-6">
+          <ProfileSetPasswordForm token={token} />
         </div>
-        <ProfileSetPasswordForm token={token} />
       </>
     );
   }
@@ -49,14 +48,15 @@ async function ProfileSetPasswordContent({
         kind="error"
         message="This confirmation link is invalid or has expired. Request a new one from your profile."
       />
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
-          Confirmation link invalid or expired
-        </h1>
-      </div>
+      <p className={eyebrowClass}>Password setup</p>
+      <h1 className={titleClass}>Confirmation link invalid or expired</h1>
+      <p className="text-sm leading-6 text-muted-foreground">
+        This confirmation link is invalid or has expired. Request a new one from
+        your profile.
+      </p>
       <Link
         href="/profile"
-        className="text-sm font-medium text-slate-950 underline-offset-2 hover:underline"
+        className="inline-block text-sm font-medium text-foreground underline underline-offset-4"
       >
         Back to profile
       </Link>
@@ -70,31 +70,19 @@ export default function ProfileSetPasswordPage({
   searchParams: ProfileSetPasswordSearchParams;
 }) {
   return (
-    <main className="flex min-h-screen flex-col bg-slate-50">
-      <header className="mx-auto flex min-h-[76px] w-full max-w-5xl items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
-        <BrandMark href="/dashboard" />
-        <Link
-          href="/profile"
-          className="text-sm font-medium text-slate-600 transition hover:text-slate-950"
-        >
-          Back to profile
-        </Link>
-      </header>
-
-      <div className="flex flex-1 items-center justify-center px-4 pb-16 pt-4 sm:px-6">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <Suspense
-            fallback={
-              <div
-                aria-hidden="true"
-                className="h-64 animate-pulse rounded-xl bg-slate-100"
-              />
-            }
-          >
-            <ProfileSetPasswordContent searchParams={searchParams} />
-          </Suspense>
-        </div>
-      </div>
-    </main>
+    <AuthPageShell backHref="/profile" backLabel="Back to profile">
+      <Suspense
+        fallback={
+          <div aria-hidden="true" className="grid gap-3">
+            <div className="workspace-skeleton h-3 w-24" />
+            <div className="workspace-skeleton h-8 w-52" />
+            <div className="workspace-skeleton h-4 w-full" />
+            <div className="workspace-skeleton h-11 w-full" />
+          </div>
+        }
+      >
+        <ProfileSetPasswordContent searchParams={searchParams} />
+      </Suspense>
+    </AuthPageShell>
   );
 }

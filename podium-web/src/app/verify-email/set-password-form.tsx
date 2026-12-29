@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import {
   PasswordMatchHint,
@@ -93,14 +94,14 @@ export function SetPasswordForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="grid gap-4">
       <input type="hidden" name="email" value={email} />
       <input type="hidden" name="token" value={token} />
 
-      <div>
+      <div className="grid gap-1.5">
         <label
           htmlFor="set-password-password"
-          className="block text-sm font-medium text-slate-800"
+          className="text-sm text-foreground"
         >
           Password
         </label>
@@ -120,10 +121,10 @@ export function SetPasswordForm({
         <PasswordRequirements password={password} />
       </div>
 
-      <div>
+      <div className="grid gap-1.5">
         <label
           htmlFor="set-password-confirm"
-          className="block text-sm font-medium text-slate-800"
+          className="text-sm text-foreground"
         >
           Confirm password
         </label>
@@ -146,19 +147,15 @@ export function SetPasswordForm({
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={!canSubmit}
-        className="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-      >
+      <Button type="submit" disabled={!canSubmit} className="w-full">
         {pending ? "Setting password…" : "Set password and continue"}
-      </button>
+      </Button>
 
-      <p className="text-center text-sm text-slate-600">
+      <p className="text-center text-sm text-muted-foreground">
         {active ? (
           <>
             You can request another verification email in{" "}
-            <span className="font-medium text-slate-950">
+            <span className="font-medium text-foreground tabular-nums">
               {secondsRemaining}s
             </span>
             .
@@ -168,7 +165,7 @@ export function SetPasswordForm({
             Need a new link?{" "}
             <Link
               href="/sign-in-or-create"
-              className="font-medium text-slate-950 underline-offset-2 hover:underline"
+              className="font-medium text-foreground underline-offset-4 hover:underline"
             >
               Request another verification email
             </Link>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type Ref } from "react";
 
+import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { useToast } from "@/components/ui/toast-provider";
 import { authClient } from "@/lib/auth-client";
@@ -66,18 +67,15 @@ export function EmailSignInForm({
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
-      <div>
+    <form ref={formRef} onSubmit={handleSubmit} className="grid gap-4">
+      <div className="grid gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor="sign-in-password"
-            className="block text-sm font-medium text-slate-800"
-          >
+          <label htmlFor="sign-in-password" className="text-sm text-foreground">
             Password
           </label>
           <Link
             href="/forgot-password"
-            className="text-xs font-medium text-slate-600 underline-offset-2 hover:text-slate-950 hover:underline"
+            className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             Forgot your password?
           </Link>
@@ -95,13 +93,9 @@ export function EmailSignInForm({
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-      >
+      <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Signing in…" : "Sign in"}
-      </button>
+      </Button>
     </form>
   );
 }

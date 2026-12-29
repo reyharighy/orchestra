@@ -1,3 +1,5 @@
+import { CapsuleBadge } from "@/components/ui/capsule-badge";
+import { Section } from "@/components/ui/section";
 import { ProviderIcon } from "@/components/provider-icon";
 import {
   SOCIAL_PROVIDERS,
@@ -28,23 +30,9 @@ function formatProviderLabel(provider: string): string {
 
 function StatusBadge({ connected }: { connected: boolean }) {
   return (
-    <span
-      className={
-        connected
-          ? "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700"
-          : "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600"
-      }
-    >
-      <span
-        aria-hidden="true"
-        className={
-          connected
-            ? "size-1.5 rounded-full bg-emerald-500"
-            : "size-1.5 rounded-full bg-slate-400"
-        }
-      />
+    <CapsuleBadge tone={connected ? "success" : "muted"}>
       {connected ? "Linked" : "Not linked"}
-    </span>
+    </CapsuleBadge>
   );
 }
 
@@ -79,21 +67,12 @@ export function LinkedAccounts({
   ];
 
   return (
-    <section
-      aria-labelledby="linked-accounts-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
+    <Section
+      id="linked-accounts"
+      title="Linked accounts"
+      description="Sign-in accounts linked to your Podium account."
     >
-      <h2
-        id="linked-accounts-heading"
-        className="text-base font-semibold text-slate-950"
-      >
-        Linked accounts
-      </h2>
-      <p className="mt-1 text-sm leading-6 text-slate-600">
-        Sign-in accounts linked to your Podium account.
-      </p>
-
-      <ul className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-100">
+      <ul>
         {rows.map((row) => {
           const canLink =
             !row.connected &&
@@ -104,26 +83,26 @@ export function LinkedAccounts({
             <li
               key={row.id}
               aria-label={row.label}
-              className="flex flex-wrap items-center justify-between gap-3 px-3 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-1 py-4"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <span
                   aria-hidden="true"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white"
+                  className="flex size-8 shrink-0 items-center justify-center border border-border bg-background"
                 >
                   {row.known ? (
                     <ProviderIcon provider={row.id} />
                   ) : (
-                    <span className="text-[11px] font-semibold text-slate-600">
+                    <span className="text-[11px] font-semibold text-muted-foreground">
                       {row.label.slice(0, 2).toUpperCase()}
                     </span>
                   )}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-900">
-                    {row.label}
+                  <p className="text-sm font-medium">{row.label}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {row.description}
                   </p>
-                  <p className="text-xs text-slate-500">{row.description}</p>
                 </div>
               </div>
               {row.connected ? (
@@ -145,11 +124,11 @@ export function LinkedAccounts({
       </ul>
 
       {configuredProviderList ? (
-        <p className="mt-3 text-xs leading-5 text-slate-500">
+        <p className="mt-3 text-xs leading-5 text-muted-foreground">
           Link a {configuredProviderList} account with the same email as your
           Podium account.
         </p>
       ) : null}
-    </section>
+    </Section>
   );
 }

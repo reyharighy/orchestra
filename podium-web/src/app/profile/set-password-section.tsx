@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast-provider";
 import { useEmailSendCooldown } from "@/lib/auth/use-email-send-cooldown";
 
@@ -35,23 +36,24 @@ export function SetPasswordSection() {
   }
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm leading-6 text-slate-600">
+    <div className="grid max-w-md gap-4">
+      <p className="text-sm leading-6 text-muted-foreground">
         This account doesn&apos;t have a password yet. We&apos;ll email you a
         link to confirm before you set one.
       </p>
-      <button
-        type="button"
-        onClick={handleRequest}
-        disabled={pending || active}
-        className="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-      >
-        {pending
-          ? "Sending confirmation link…"
-          : active
-            ? `Resend in ${secondsRemaining}s`
-            : "Set password"}
-      </button>
+      <div>
+        <Button
+          type="button"
+          onClick={handleRequest}
+          disabled={pending || active}
+        >
+          {pending
+            ? "Sending confirmation link…"
+            : active
+              ? `Resend in ${secondsRemaining}s`
+              : "Set password"}
+        </Button>
+      </div>
     </div>
   );
 }

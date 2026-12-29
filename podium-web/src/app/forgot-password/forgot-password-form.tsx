@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
+import { Button } from "@/components/ui/button";
+import { textFieldClass } from "@/components/ui/type";
 import { useToast } from "@/components/ui/toast-provider";
 import {
   filterConfiguredProviders,
@@ -70,11 +72,11 @@ export function ForgotPasswordForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
+    <form onSubmit={handleSubmit} className="grid gap-4">
+      <div className="grid gap-1.5">
         <label
           htmlFor="forgot-password-email"
-          className="block text-sm font-medium text-slate-800"
+          className="text-sm text-foreground"
         >
           Email
         </label>
@@ -88,16 +90,12 @@ export function ForgotPasswordForm({
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           disabled={pending}
-          className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-50"
+          className={textFieldClass}
           placeholder="you@example.com"
         />
       </div>
 
-      <button
-        type="submit"
-        disabled={pending || active}
-        className="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-      >
+      <Button type="submit" disabled={pending || active} className="w-full">
         {pending
           ? "Sending reset link…"
           : active
@@ -105,20 +103,20 @@ export function ForgotPasswordForm({
             : sentOnce
               ? "Resend reset link"
               : "Send reset link"}
-      </button>
+      </Button>
 
-      <p className="text-center text-sm text-slate-600">
+      <p className="text-center text-sm text-muted-foreground">
         Remember your password?{" "}
         <Link
           href="/sign-in-or-create"
-          className="font-medium text-slate-950 underline-offset-2 hover:underline"
+          className="font-medium text-foreground underline-offset-4 hover:underline"
         >
           Sign in
         </Link>
       </p>
 
       {providerNames ? (
-        <p className="text-xs leading-5 text-slate-500">
+        <p className="text-xs leading-5 text-muted-foreground">
           Created your account with {providerNames} and never set a password?
           Sign in that way, then add a password from your profile.
         </p>
