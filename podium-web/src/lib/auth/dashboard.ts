@@ -12,10 +12,6 @@ import {
   listOutgoingOwnershipTransfers,
 } from "@/lib/auth/membership";
 import {
-  type NotificationRecord,
-  getUnreadNotifications,
-} from "@/lib/auth/notifications";
-import {
   canDeleteOrganization,
   canManageTeamsInOrganization,
   getPrimaryOrgRole,
@@ -91,7 +87,6 @@ export type DashboardData = {
   organizations: UserOrganizationSummary[];
   activeOrganizationId: string | null;
   active: ActiveOrganizationDashboard | null;
-  notifications: NotificationRecord[];
 };
 
 export async function getUserOrganizations(
@@ -122,14 +117,12 @@ export async function getDashboardData(input: {
   activeOrganizationIdFromSession: string | null;
 }): Promise<DashboardData> {
   const organizations = await getUserOrganizations(input.userId);
-  const notifications = await getUnreadNotifications(input.userId);
 
   if (organizations.length === 0) {
     return {
       organizations: [],
       activeOrganizationId: null,
       active: null,
-      notifications,
     };
   }
 
@@ -327,7 +320,6 @@ export async function getDashboardData(input: {
   return {
     organizations,
     activeOrganizationId,
-    notifications,
     active: {
       organization: activeSummary.organization,
       role,

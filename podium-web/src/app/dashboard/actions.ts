@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -115,7 +114,6 @@ export async function createOrganizationAction(
       session.session.id,
       formData.get("name"),
     );
-    revalidatePath("/dashboard");
     return successState(`Organization “${org.name}” created.`);
   } catch (error) {
     return handleActionError(error);
@@ -144,7 +142,6 @@ export async function createWorkspaceAction(
       organizationId,
       formData.get("name"),
     );
-    revalidatePath("/dashboard");
     return successState(`Workspace “${workspace.name}” created.`);
   } catch (error) {
     return handleActionError(error);
@@ -172,7 +169,6 @@ export async function renameWorkspaceAction(
       workspaceId,
       formData.get("name"),
     );
-    revalidatePath("/dashboard");
     return successState(`Workspace renamed to “${workspace.name}”.`);
   } catch (error) {
     return handleActionError(error);
@@ -199,7 +195,6 @@ export async function deleteWorkspaceAction(
       session.user.id,
       workspaceId,
     );
-    revalidatePath("/dashboard");
     return successState(
       `Workspace “${workspace.name}” deleted with its projects and grants.`,
     );
@@ -230,7 +225,6 @@ export async function createProjectAction(
       workspaceId,
       formData.get("name"),
     );
-    revalidatePath("/dashboard");
     return successState(`Project “${project.name}” created.`);
   } catch (error) {
     return handleActionError(error);
@@ -258,7 +252,6 @@ export async function renameProjectAction(
       projectId,
       formData.get("name"),
     );
-    revalidatePath("/dashboard");
     return successState(`Project renamed to “${project.name}”.`);
   } catch (error) {
     return handleActionError(error);
@@ -282,7 +275,6 @@ export async function deleteProjectAction(
 
   try {
     const project = await deleteProjectForUser(session.user.id, projectId);
-    revalidatePath("/dashboard");
     return successState(`Project “${project.name}” deleted.`);
   } catch (error) {
     return handleActionError(error);
@@ -310,7 +302,6 @@ export async function createTeamAction(
       organizationId,
       formData.get("name"),
     );
-    revalidatePath("/dashboard");
     return successState(`Team “${team.name}” created.`);
   } catch (error) {
     return handleActionError(error);
@@ -338,7 +329,6 @@ export async function renameTeamAction(
       teamId,
       formData.get("name"),
     );
-    revalidatePath("/dashboard");
     return successState(`Team renamed to “${team.name}”.`);
   } catch (error) {
     return handleActionError(error);
@@ -362,7 +352,6 @@ export async function deleteTeamAction(
 
   try {
     const result = await deleteTeamForUser(session.user.id, teamId);
-    revalidatePath("/dashboard");
     return successState(
       `Team “${result.team.name}” deleted and ${formatCount(result.removedGrants, "grant")} removed.`,
     );
@@ -387,7 +376,6 @@ export async function setTeamGrantAction(
       scopeId: getField(formData, "scopeId"),
       role: getField(formData, "role"),
     });
-    revalidatePath("/dashboard");
     return successState("Team grant saved.");
   } catch (error) {
     return handleActionError(error);
@@ -411,7 +399,6 @@ export async function revokeGrantAction(
 
   try {
     await revokeGrantForUser(session.user.id, grantId);
-    revalidatePath("/dashboard");
     return successState("Team grant revoked.");
   } catch (error) {
     return handleActionError(error);
@@ -440,7 +427,6 @@ export async function assignWorkspaceAdminAction(
       workspaceId,
       userId,
     );
-    revalidatePath("/dashboard");
     return successState(
       result.movedFromOrganizationAdmin
         ? "Organization admin moved to workspace admin."
@@ -469,7 +455,6 @@ export async function removeWorkspaceAdminAction(
 
   try {
     await removeWorkspaceAdmin(session.user.id, workspaceId, userId);
-    revalidatePath("/dashboard");
     return successState("Workspace admin assignment removed.");
   } catch (error) {
     return handleActionError(error);
@@ -499,7 +484,6 @@ export async function createInvitationAction(
     );
     switch (result.status) {
       case "sent":
-        revalidatePath("/dashboard");
         return successState(
           `Invitation sent to ${result.invitation.email}. It expires in 24 hours.`,
         );
@@ -541,7 +525,6 @@ export async function resendInvitationAction(
     );
     switch (result.status) {
       case "sent":
-        revalidatePath("/dashboard");
         return successState(`Invitation resent to ${result.invitation.email}.`);
       case "invalid_or_expired":
         return errorState(INVALID_OR_EXPIRED_INVITATION_MESSAGE);
@@ -579,7 +562,6 @@ export async function revokeInvitationAction(
       invitationId,
     );
     if (result.status === "revoked") {
-      revalidatePath("/dashboard");
       return successState("Invitation revoked.");
     }
     return errorState(INVALID_OR_EXPIRED_INVITATION_MESSAGE);
@@ -606,7 +588,6 @@ export async function acceptInvitationAction(
     });
     switch (result.status) {
       case "accepted":
-        revalidatePath("/dashboard");
         redirect("/dashboard");
       case "invalid_or_expired":
         return errorState(INVALID_OR_EXPIRED_INVITATION_MESSAGE);
@@ -619,7 +600,6 @@ export async function acceptInvitationAction(
           "Verify your email address before accepting this invitation.",
         );
       case "already_member":
-        revalidatePath("/dashboard");
         redirect("/dashboard");
     }
   } catch (error) {
@@ -645,7 +625,6 @@ export async function promoteOrganizationAdminAction(
 
   try {
     await promoteOrganizationAdmin(session.user.id, organizationId, userId);
-    revalidatePath("/dashboard");
     return successState("Organization admin role granted.");
   } catch (error) {
     return handleActionError(error);
@@ -670,7 +649,6 @@ export async function demoteOrganizationAdminAction(
 
   try {
     await demoteOrganizationAdmin(session.user.id, organizationId, userId);
-    revalidatePath("/dashboard");
     return successState("Organization admin role removed.");
   } catch (error) {
     return handleActionError(error);
@@ -697,7 +675,6 @@ export async function selfDemoteOrganizationRoleAction(
       session.user.id,
       organizationId,
     );
-    revalidatePath("/dashboard");
     return successState(
       `You stepped down from ${result.previousRole} to organization member in “${result.organizationName}”.`,
     );
@@ -724,7 +701,6 @@ export async function kickOrganizationMemberAction(
 
   try {
     await kickOrganizationMember(session.user.id, organizationId, userId);
-    revalidatePath("/dashboard");
     return successState("Member removed from the organization.");
   } catch (error) {
     return handleActionError(error);
@@ -748,7 +724,6 @@ export async function leaveOrganizationAction(
 
   try {
     await leaveOrganization(session.user.id, organizationId);
-    revalidatePath("/dashboard");
     return successState("You left the organization.");
   } catch (error) {
     return handleActionError(error);
@@ -773,7 +748,6 @@ export async function requestOwnershipTransferAction(
 
   try {
     await requestOwnershipTransfer(session.user.id, organizationId, userId);
-    revalidatePath("/dashboard");
     return successState("Ownership transfer request sent.");
   } catch (error) {
     return handleActionError(error);
@@ -797,7 +771,6 @@ export async function acceptOwnershipTransferAction(
 
   try {
     const result = await acceptOwnershipTransfer(session.user.id, transferId);
-    revalidatePath("/dashboard");
     return successState(
       `You are now an owner of “${result.organizationName}”.`,
     );
@@ -823,7 +796,6 @@ export async function declineOwnershipTransferAction(
 
   try {
     await declineOwnershipTransfer(session.user.id, transferId);
-    revalidatePath("/dashboard");
     return successState("Ownership transfer declined.");
   } catch (error) {
     return handleActionError(error);
@@ -847,7 +819,6 @@ export async function cancelOwnershipTransferAction(
 
   try {
     await cancelOwnershipTransfer(session.user.id, transferId);
-    revalidatePath("/dashboard");
     return successState("Ownership transfer cancelled.");
   } catch (error) {
     return handleActionError(error);
@@ -875,7 +846,6 @@ export async function deleteOrganizationAction(
       organizationId,
       formData.get("confirmationName"),
     );
-    revalidatePath("/dashboard");
     return successState(`Organization “${org.name}” deleted.`);
   } catch (error) {
     return handleActionError(error);
@@ -902,7 +872,6 @@ export async function dismissNotificationAction(
     if (!updated) {
       return errorState("Notification not found.");
     }
-    revalidatePath("/dashboard");
     return successState("Notification dismissed.");
   } catch (error) {
     return handleActionError(error);

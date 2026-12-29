@@ -1,16 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import {
-  useActionState,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 
+import { Button, type ButtonProps } from "@/components/ui/button";
+import { selectFieldClass, textFieldClass } from "@/components/ui/type";
 import { useToast } from "@/components/ui/toast-provider";
+import { cn } from "@/lib/utils";
 
 import type { ActionState } from "./actions";
 
@@ -26,71 +22,122 @@ export type ActionFormField = {
   ariaLabel?: string;
 };
 
-type FieldProps = {
-  field: ActionFormField;
-  id: string;
-  disabled: boolean;
+export type ActionFn = (
+  state: ActionState,
+  formData: FormData,
+) => Promise<ActionState>;
+
+const initialState: ActionState = {
+  status: "idle",
+  message: "",
+  nonce: 0,
 };
 
-const inputClass =
-  "min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-50 disabled:text-slate-500";
+export function useActionRunner(
+  action: ActionFn,
+  onSuccess?: (state: ActionState) => void,
+) {
+  const toast = useToast();
+  const router = useRouter();
+  const [state, formAction, isPending] = useActionState(action, initialState);
+  const lastHandledNonce = useRef(0);
+  const shownToastState = useRef<ActionState | null>(null);
+  const onSuccessRef = useRef(onSuccess);
 
-function ActionFormFieldInput({ field, id, disabled }: FieldProps) {
-  if (field.type === "select") {
-    return (
-      <>
-        {field.label ? (
-          <label
-            htmlFor={id}
-            className="block text-xs font-medium text-slate-700"
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
+
+  useEffect(() => {
+    if (
+      state.status !== "success" ||
+      state.nonce === lastHandledNonce.current
+    ) {
+      return;
+    }
+
+    lastHandledNonce.current = state.nonce;
+    onSuccessRef.current?.(state);
+
+    if (state.redirectTo) {
+      router.push(state.redirectTo);
+    } else {
+      router.refresh();
+    }
+  }, [state, router]);
+
+  useEffect(() => {
+    if (state.status === "idle" || shownToastState.current === state) return;
+    shownToastState.current = state;
+    if (state.status === "error") {
+      toast.error(state.message);
+    } else {
+      toast.success(state.message);
+    }
+  }, [state, toast]);
+
+  return { state, formAction, isPending };
+}
+
+export function ActionFormFields({
+  fields,
+  disabled,
+  idPrefix,
+}: {
+  fields: ActionFormField[];
+  disabled: boolean;
+  idPrefix: string;
+}) {
+  return fields.map((field, index) => {
+    const id = `${idPrefix}-${field.name}-${index}`;
+    const label = field.label ? (
+      <label htmlFor={id} className="text-sm text-foreground">
+        {field.label}
+      </label>
+    ) : null;
+
+    if (field.type === "select") {
+      return (
+        <div key={field.name} className="grid min-w-0 gap-1.5">
+          {label}
+          <select
+            id={id}
+            name={field.name}
+            required={field.required}
+            defaultValue={field.defaultValue}
+            disabled={disabled}
+            aria-label={field.label ? undefined : field.ariaLabel}
+            className={selectFieldClass}
           >
-            {field.label}
-          </label>
-        ) : null}
-        <select
+            {(field.options ?? []).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      );
+    }
+
+    return (
+      <div key={field.name} className="grid min-w-0 gap-1.5">
+        {label}
+        <input
           id={id}
           name={field.name}
+          type={field.type ?? "text"}
           required={field.required}
+          maxLength={field.maxLength}
+          autoComplete="off"
+          placeholder={field.placeholder}
           defaultValue={field.defaultValue}
           disabled={disabled}
           aria-label={field.label ? undefined : field.ariaLabel}
-          className={inputClass}
-        >
-          {(field.options ?? []).map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </>
+          className={textFieldClass}
+        />
+      </div>
     );
-  }
-
-  return (
-    <>
-      {field.label ? (
-        <label
-          htmlFor={id}
-          className="block text-xs font-medium text-slate-700"
-        >
-          {field.label}
-        </label>
-      ) : null}
-      <input
-        id={id}
-        name={field.name}
-        type={field.type ?? "text"}
-        required={field.required}
-        maxLength={field.maxLength}
-        autoComplete="off"
-        placeholder={field.placeholder}
-        defaultValue={field.defaultValue}
-        disabled={disabled}
-        aria-label={field.label ? undefined : field.ariaLabel}
-        className={inputClass}
-      />
-    </>
-  );
+  });
 }
 
 function CooldownSubmitButton({
@@ -98,11 +145,17 @@ function CooldownSubmitButton({
   isPending,
   submitLabel,
   pendingLabel,
+  submitVariant,
+  submitSize,
+  submitClassName,
 }: {
   initialSeconds: number;
   isPending: boolean;
   submitLabel: string;
   pendingLabel?: string;
+  submitVariant: ButtonProps["variant"];
+  submitSize: ButtonProps["size"];
+  submitClassName?: string;
 }) {
   const [remaining, setRemaining] = useState(initialSeconds);
 
@@ -122,21 +175,17 @@ function CooldownSubmitButton({
       : submitLabel;
 
   return (
-    <button
+    <Button
       type="submit"
+      variant={submitVariant}
+      size={submitSize}
       disabled={disabled}
-      className="inline-flex shrink-0 items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
+      className={submitClassName}
     >
       {label}
-    </button>
+    </Button>
   );
 }
-
-const initialState: ActionState = {
-  status: "idle",
-  message: "",
-  nonce: 0,
-};
 
 export function ActionForm({
   action,
@@ -145,60 +194,37 @@ export function ActionForm({
   submitLabel,
   pendingLabel,
   resetOnSuccess = true,
-  confirmMessage,
   successCooldownSeconds,
   layout = "stacked",
   className,
+  submitVariant = "default",
+  submitSize = "default",
+  submitClassName,
+  onSuccess,
 }: {
-  action: (state: ActionState, formData: FormData) => Promise<ActionState>;
+  action: ActionFn;
   fields: ActionFormField[];
   hiddenFields?: Record<string, string>;
   submitLabel: string;
   pendingLabel?: string;
   resetOnSuccess?: boolean;
-  confirmMessage?: string;
   successCooldownSeconds?: number;
   layout?: "stacked" | "inline";
   className?: string;
+  submitVariant?: ButtonProps["variant"];
+  submitSize?: ButtonProps["size"];
+  submitClassName?: string;
+  onSuccess?: (state: ActionState) => void;
 }) {
-  const toast = useToast();
-  const router = useRouter();
-  const [state, formAction, isPending] = useActionState(action, initialState);
   const baseId = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  const lastHandledNonce = useRef(0);
-  const shownToastState = useRef<ActionState | null>(null);
-
-  useEffect(() => {
-    if (
-      state.status === "success" &&
-      state.nonce !== lastHandledNonce.current
-    ) {
-      lastHandledNonce.current = state.nonce;
+  const { state, formAction, isPending } = useActionRunner(
+    action,
+    (nextState) => {
       if (resetOnSuccess) formRef.current?.reset();
-      if (state.redirectTo) {
-        router.push(state.redirectTo);
-      } else {
-        router.refresh();
-      }
-    }
-  }, [state, resetOnSuccess, router]);
-
-  useEffect(() => {
-    if (state.status === "idle" || shownToastState.current === state) return;
-    shownToastState.current = state;
-    if (state.status === "error") {
-      toast.error(state.message);
-    } else {
-      toast.success(state.message);
-    }
-  }, [state, toast]);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    if (confirmMessage && !window.confirm(confirmMessage)) {
-      event.preventDefault();
-    }
-  }
+      onSuccess?.(nextState);
+    },
+  );
 
   const cooldownSeconds =
     state.status === "error" && state.retryAfterSeconds
@@ -208,54 +234,57 @@ export function ActionForm({
         : 0;
   const cooldownKey =
     cooldownSeconds > 0 ? `${state.nonce}:${cooldownSeconds}` : "idle";
+  const inlineSingle = layout === "inline" && fields.length === 1;
 
   return (
     <form
       ref={formRef}
       action={formAction}
-      onSubmit={handleSubmit}
-      className={`space-y-2.5 ${className ?? ""}`}
+      className={cn("space-y-3", className)}
     >
       {Object.entries(hiddenFields ?? {}).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <div
-        className={
-          layout === "inline" && fields.length === 1
-            ? "flex flex-col gap-2 sm:flex-row sm:items-end"
-            : "grid gap-3"
-        }
-      >
-        {fields.map((field, index) => (
-          <div
-            key={field.name}
-            className={
-              layout === "inline" && fields.length === 1
-                ? "min-w-0 flex-1 space-y-1.5"
-                : "min-w-0 space-y-1.5"
-            }
-          >
-            <ActionFormFieldInput
-              field={field}
-              id={`${baseId}-${field.name}-${index}`}
-              disabled={isPending}
-            />
-          </div>
-        ))}
+      {fields.length > 0 ? (
         <div
           className={
-            layout === "inline" && fields.length === 1 ? "shrink-0" : "pt-1"
+            inlineSingle
+              ? "flex flex-col gap-2 sm:flex-row sm:items-end"
+              : "grid gap-3"
           }
         >
+          <ActionFormFields
+            fields={fields}
+            idPrefix={baseId}
+            disabled={isPending}
+          />
+          <div className={inlineSingle ? "shrink-0" : "pt-1"}>
+            <CooldownSubmitButton
+              key={cooldownKey}
+              initialSeconds={cooldownSeconds}
+              isPending={isPending}
+              submitLabel={submitLabel}
+              pendingLabel={pendingLabel}
+              submitVariant={submitVariant}
+              submitSize={submitSize}
+              submitClassName={submitClassName}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
           <CooldownSubmitButton
             key={cooldownKey}
             initialSeconds={cooldownSeconds}
             isPending={isPending}
             submitLabel={submitLabel}
             pendingLabel={pendingLabel}
+            submitVariant={submitVariant}
+            submitSize={submitSize}
+            submitClassName={submitClassName}
           />
         </div>
-      </div>
+      )}
     </form>
   );
 }

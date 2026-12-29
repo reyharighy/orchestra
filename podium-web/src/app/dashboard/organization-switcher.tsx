@@ -4,14 +4,18 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useToast } from "@/components/ui/toast-provider";
+import { eyebrowClass, selectFieldClass } from "@/components/ui/type";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 
 export function OrganizationSwitcher({
   organizations,
   activeOrganizationId,
+  className,
 }: {
   organizations: Array<{ id: string; name: string; role: string }>;
   activeOrganizationId: string;
+  className?: string;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -37,18 +41,18 @@ export function OrganizationSwitcher({
   }
 
   return (
-    <label className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-      <span className="font-medium text-slate-700">Active organization</span>
+    <label className={cn("grid gap-1.5", className)}>
+      <span className={eyebrowClass}>Organization</span>
       <select
         aria-label="Active organization"
         value={activeOrganizationId}
         disabled={pending}
         onChange={(event) => handleChange(event.target.value)}
-        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-950 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-50 disabled:text-slate-500"
+        className={cn(selectFieldClass, "font-medium")}
       >
         {organizations.map((entry) => (
           <option key={entry.id} value={entry.id}>
-            {entry.name} ({entry.role})
+            {entry.name}
           </option>
         ))}
       </select>

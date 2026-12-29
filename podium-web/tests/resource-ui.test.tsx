@@ -179,7 +179,6 @@ function makeData(
     organizations,
     activeOrganizationId: active?.organization.id ?? null,
     active,
-    notifications: [],
   };
 }
 
@@ -315,11 +314,7 @@ describe("ActionForm", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("honors confirmation, redirects on success, and supports cooldown feedback", async () => {
-    const confirmSpy = vi
-      .spyOn(window, "confirm")
-      .mockReturnValueOnce(false)
-      .mockReturnValue(true);
+  it("redirects on success and supports cooldown feedback", async () => {
     const action = vi
       .fn()
       .mockResolvedValueOnce({
@@ -336,23 +331,15 @@ describe("ActionForm", () => {
       });
 
     renderWithToast(
-      <ActionForm
-        action={action}
-        fields={[]}
-        submitLabel="Delete"
-        confirmMessage="Delete this?"
-      />,
+      <ActionForm action={action} fields={[]} submitLabel="Delete" />,
     );
     const button = screen.getByRole("button", { name: "Delete" });
-    fireEvent.click(button);
-    expect(action).not.toHaveBeenCalled();
 
     fireEvent.click(button);
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith("/dashboard");
     });
     expect(refresh).not.toHaveBeenCalled();
-    expect(confirmSpy).toHaveBeenCalledTimes(2);
 
     fireEvent.click(button);
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -681,32 +668,53 @@ describe("Detail views", () => {
       organizationTransfers: [],
     };
     renderWithToast(
-      <OrganizationSettingsView
-        user={{ name: "Ada Lovelace", email: "ada@example.com" }}
-        data={data}
-        currentUserId="user-1"
-      />,
+      <OrganizationSettingsView data={data} currentUserId="user-1" />,
     );
 
     expect(
       screen.getByRole("heading", { name: "Organization settings" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Organization members" }),
+      screen.getByRole("heading", { name: "Organization details" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Organization invitations" }),
+      screen.getByRole("heading", { name: "Members" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Invitations" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Delete organization" }),
     ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
-        "link",
-        { name: "Dashboard" },
-      ),
-    ).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("link", { name: "Workspaces" })).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
     expect(screen.getAllByText("Acme").length).toBeGreaterThan(0);
+  });
+
+  it("opens the invite member dialog from organization settings", () => {
+    const data: OrganizationSettingsData = {
+      organization: org,
+      role: "owner",
+      canManageOrganization: true,
+      canDeleteOrganization: true,
+      isOrganizationOwner: true,
+      members: [memberRecord],
+      invitations: [],
+      incomingTransfers: [],
+      organizationTransfers: [],
+    };
+    renderWithToast(
+      <OrganizationSettingsView data={data} currentUserId="user-1" />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Invite member" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(within(dialog).getByLabelText("Email")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Send invitation" }),
+    ).toBeInTheDocument();
   });
 
   it("renders the workspace detail view with links to projects", () => {
@@ -724,33 +732,106 @@ describe("Detail views", () => {
       grants: [workspaceGrant],
       projects: [{ project: projectRecord, grants: [projectGrant] }],
     };
-    renderWithToast(
-      <WorkspaceDetailView
-        user={{ name: "Ada Lovelace", email: "ada@example.com" }}
-        data={data}
-        currentUserId="user-1"
-      />,
-    );
+    renderWithToast(<WorkspaceDetailView data={data} currentUserId="user-1" />);
 
     expect(
-      screen.getByRole("heading", { name: "Workspace detail" }),
+      screen.getByRole("heading", { name: "Assigned WS" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Workspace admins" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Workspace-wide grants" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Team registry" }),
+      screen.getByRole("heading", { name: "Projects" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Assigned WS" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open project" })).toHaveAttribute(
+      screen.queryByRole("heading", { name: "Team registry" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Project One" })).toHaveAttribute(
       "href",
       "/dashboard/projects/proj-1",
+    );
+    expect(screen.getByRole("link", { name: "Workspaces" })).toHaveAttribute(
+      "href",
+      "/dashboard",
     );
     expect(
       screen.queryByRole("link", { name: "Open workspace" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("lets a workspace admin open their self-removal dialog from workspace detail", async () => {
+    const data: WorkspaceDetailData = {
+      organization: org,
+      role: "member",
+      isOrganizationOwner: false,
+      canManageOrganization: false,
+      canManageTeams: true,
+      members: [],
+      teams: [teamRecord],
+      workspace: workspaceRecord,
+      isWorkspaceAdmin: true,
+      workspaceAdmins: [
+        {
+          id: "wa-1",
+          userId: "user-1",
+          name: "Ada Lovelace",
+          email: "ada@example.com",
+        },
+      ],
+      grants: [],
+      projects: [],
+    };
+    renderWithToast(<WorkspaceDetailView data={data} currentUserId="user-1" />);
+
+    expect(
+      screen.queryByRole("button", { name: "Assign admin" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Actions for Ada Lovelace" }),
+      { key: "ArrowDown" },
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitem", {
+        name: "Remove my workspace admin assignment",
+      }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Remove your workspace admin assignment?",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Remove assignment" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the project grant dialog with workspace-aware role choices", async () => {
+    const data: ProjectDetailData = {
+      organization: org,
+      workspace: workspaceRecord,
+      project: projectRecord,
+      workspaceGrants: [workspaceGrant],
+      projectGrants: [],
+      teams: [teamRecord],
+    };
+    renderWithToast(<ProjectDetailView data={data} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add project grant" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByLabelText("Team")).toHaveValue("team-1");
+    expect(
+      within(dialog).getByLabelText("Project-specific role"),
+    ).toBeDisabled();
+    expect(
+      within(dialog).getByText(
+        /already has editor access through the workspace-wide grant/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("renders the project detail view with inherited and project-specific access", () => {
@@ -762,15 +843,10 @@ describe("Detail views", () => {
       projectGrants: [projectGrant],
       teams: [teamRecord],
     };
-    renderWithToast(
-      <ProjectDetailView
-        user={{ name: "Ada Lovelace", email: "ada@example.com" }}
-        data={data}
-      />,
-    );
+    renderWithToast(<ProjectDetailView data={data} />);
 
     expect(
-      screen.getByRole("heading", { name: "Project detail" }),
+      screen.getByRole("heading", { name: "Project One" }),
     ).toBeInTheDocument();
     expect(screen.getAllByText("Effective access").length).toBeGreaterThan(0);
     expect(
@@ -780,15 +856,42 @@ describe("Detail views", () => {
       screen.getAllByText("Project-specific grants").length,
     ).toBeGreaterThan(0);
     expect(screen.getAllByText("Project One").length).toBeGreaterThan(0);
-    expect(
-      within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
-        "link",
-        { name: "Assigned WS" },
-      ),
-    ).toHaveAttribute("href", "/dashboard/workspaces/ws-1");
+    expect(screen.getByRole("link", { name: "Assigned WS" })).toHaveAttribute(
+      "href",
+      "/dashboard/workspaces/ws-1",
+    );
     expect(
       screen.queryByRole("link", { name: "Open project" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows effective access and no-effect warnings on project detail", () => {
+    const noEffectGrant = {
+      id: "grant-no-effect",
+      teamId: "team-1",
+      teamName: "backend team",
+      role: "viewer" as const,
+      scopeType: "project" as const,
+      scopeId: "proj-1",
+    };
+    const data: ProjectDetailData = {
+      organization: org,
+      workspace: workspaceRecord,
+      project: projectRecord,
+      workspaceGrants: [workspaceGrant],
+      projectGrants: [noEffectGrant],
+      teams: [teamRecord],
+    };
+    renderWithToast(<ProjectDetailView data={data} />);
+
+    expect(
+      screen.getByText(
+        "workspace-wide grant already gives editor; project-specific grant has no effect",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("No effect: workspace-wide grant already gives editor."),
+    ).toBeInTheDocument();
   });
 });
 
@@ -810,28 +913,29 @@ describe("DashboardView", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders organization management, invitations, team registry, and workspace creation for owners", async () => {
+  it("renders the workspaces catalog and workspace creation for owners", async () => {
     const active = makeActive();
     getDashboardDataMock.mockResolvedValue(makeData(active));
     renderWithToast(await DashboardView());
 
     expect(
-      screen.getByRole("heading", { name: "Organization members" }),
+      screen.getByRole("heading", { name: "Workspaces" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Acme")).toBeInTheDocument();
+    expect(screen.getByText("Owner")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Organization invitations" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("heading", { name: "Organization members" }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Team registry" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("heading", { name: "Team registry" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Invite by email")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "New workspace" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(within(dialog).getByLabelText("Workspace name")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Create your first workspace" }),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText("Invite by email")).toBeInTheDocument();
-    expect(screen.getByLabelText("New team name")).toBeInTheDocument();
-    expect(screen.getByLabelText("Active organization")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Delete organization" }),
+      within(dialog).getByRole("button", { name: "Create workspace" }),
     ).toBeInTheDocument();
   });
 
@@ -851,17 +955,20 @@ describe("DashboardView", () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText(/workspace-admin/).length).toBeGreaterThan(0);
     expect(
-      screen.getByRole("button", { name: "Leave organization" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "Organization invitations" }),
+      screen.queryByRole("heading", { name: "Invitations" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Team registry" }),
     ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave organization" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(
+      within(dialog).getByRole("button", { name: "Leave organization" }),
+    ).toBeInTheDocument();
   });
 
-  it("clarifies inherited workspace grants, project-specific grants, effective access, and no-effect warnings", async () => {
+  it("renders workspace rows with metadata and management actions", async () => {
     const now = new Date("2026-12-28T00:00:00Z");
     const active = makeActive({
       workspaces: [
@@ -876,16 +983,7 @@ describe("DashboardView", () => {
           },
           isWorkspaceAdmin: false,
           workspaceAdmins: [],
-          grants: [
-            {
-              id: "grant-ws",
-              teamId: "team-1",
-              teamName: "backend team",
-              role: "editor",
-              scopeType: "workspace",
-              scopeId: "ws-1",
-            },
-          ],
+          grants: [],
           projects: [
             {
               project: {
@@ -896,16 +994,7 @@ describe("DashboardView", () => {
                 createdAt: now,
                 updatedAt: now,
               },
-              grants: [
-                {
-                  id: "grant-p1",
-                  teamId: "team-1",
-                  teamName: "backend team",
-                  role: "viewer",
-                  scopeType: "project",
-                  scopeId: "proj-1",
-                },
-              ],
+              grants: [],
             },
             {
               project: {
@@ -921,57 +1010,25 @@ describe("DashboardView", () => {
           ],
         },
       ],
-      teams: [
-        {
-          id: "team-1",
-          name: "backend team",
-          organizationId: "org-1",
-          createdAt: now,
-          updatedAt: now,
-        },
-      ],
     });
     getDashboardDataMock.mockResolvedValue(makeData(active));
     renderWithToast(await DashboardView());
 
-    expect(screen.getByText("Workspace-wide grants")).toBeInTheDocument();
-    expect(screen.getAllByText("Effective access")).toHaveLength(2);
-    expect(screen.getAllByText("Inherited from workspace")).toHaveLength(2);
-    expect(screen.getAllByText("Project-specific grants")).toHaveLength(2);
     expect(
-      screen.getByText("No effect: workspace-wide grant already gives editor."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("No project-specific grants.")).toBeInTheDocument();
-    expect(
-      screen.getAllByText("Role: editor · inherited from workspace-wide grant"),
-    ).toHaveLength(2);
-    expect(screen.getByText("from workspace-wide grant")).toBeInTheDocument();
-    expect(
-      screen.getByText(/project-specific grant has no effect/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getAllByText(
-        /backend team already has editor access through the workspace-wide grant/,
-      ).length,
-    ).toBeGreaterThan(0);
-    expect(screen.getByLabelText("Workspace-wide role")).toBeInTheDocument();
-    expect(
-      screen.queryByText("No grants on this project."),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Organization settings" }),
-    ).toHaveAttribute("href", "/dashboard/organizations/org-1/settings");
-    expect(
-      screen.getByRole("link", { name: "Open workspace" }),
+      screen.getByRole("link", { name: "first workspace" }),
     ).toHaveAttribute("href", "/dashboard/workspaces/ws-1");
+    expect(screen.getByText("aaaaaaaaaaaaaaaa")).toBeInTheDocument();
+    expect(screen.getByText(/2 projects/)).toBeInTheDocument();
     expect(
-      screen
-        .getAllByRole("link", { name: "Open project" })
-        .map((link) => link.getAttribute("href")),
-    ).toEqual(["/dashboard/projects/proj-1", "/dashboard/projects/proj-2"]);
+      screen.getByRole("button", { name: "Actions for first workspace" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Effective access")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Project-specific grants"),
+    ).not.toBeInTheDocument();
   });
 
-  it("shows a workspace admin only their assigned workspaces, self-removal, and the organization-wide team registry", async () => {
+  it("shows a workspace admin only their assigned workspaces without organization management", async () => {
     const active = makeActive({
       role: "member",
       canManageOrganization: false,
@@ -1035,32 +1092,27 @@ describe("DashboardView", () => {
     getDashboardDataMock.mockResolvedValue(makeData(active));
     renderWithToast(await DashboardView());
 
-    expect(screen.getByText("Assigned WS")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Assigned WS" })).toHaveAttribute(
+      "href",
+      "/dashboard/workspaces/ws-1",
+    );
+    expect(screen.getByText("Workspace admin")).toBeInTheDocument();
+    expect(screen.getByText(/1 project/)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", {
-        name: "Remove my workspace admin assignment",
-      }),
+      screen.getByRole("button", { name: "Actions for Assigned WS" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Team registry" }),
-    ).toBeInTheDocument();
+      screen.queryByText(/Teams are shared across the organization/),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Agents")).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Teams are shared across the organization/),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText("Agents").length).toBeGreaterThan(0);
+      screen.queryByRole("heading", { name: "No resource access yet" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Organization members" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByLabelText(/Assign workspace admin/),
     ).not.toBeInTheDocument();
-    const projectSection = screen
-      .getByText("Project One")
-      .closest("div.rounded-lg") as HTMLElement | null;
-    if (projectSection) {
-      expect(
-        within(projectSection).getAllByText("Agents").length,
-      ).toBeGreaterThan(0);
-    }
   });
 });

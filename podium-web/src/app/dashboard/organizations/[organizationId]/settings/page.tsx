@@ -27,11 +27,7 @@ async function OrganizationSettingsContent({
   if (!data) notFound();
 
   return (
-    <OrganizationSettingsView
-      user={{ name: session.user.name, email: session.user.email }}
-      data={data}
-      currentUserId={session.user.id}
-    />
+    <OrganizationSettingsView data={data} currentUserId={session.user.id} />
   );
 }
 
@@ -39,10 +35,8 @@ export default function OrganizationSettingsPage(
   props: OrganizationSettingsPageProps,
 ) {
   return (
-    <div className="min-h-screen bg-slate-50">
-      <Suspense fallback={<DetailPageSkeleton />}>
-        <OrganizationSettingsContent params={props.params} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<DetailPageSkeleton />}>
+      <OrganizationSettingsContent params={props.params} />
+    </Suspense>
   );
 }

@@ -18,20 +18,13 @@ async function ProjectDetailContent({ params }: ProjectDetailPageProps) {
   const data = await getProjectDetailData(session.user.id, projectId);
   if (!data) notFound();
 
-  return (
-    <ProjectDetailView
-      user={{ name: session.user.name, email: session.user.email }}
-      data={data}
-    />
-  );
+  return <ProjectDetailView data={data} />;
 }
 
 export default function ProjectDetailPage(props: ProjectDetailPageProps) {
   return (
-    <div className="min-h-screen bg-slate-50">
-      <Suspense fallback={<DetailPageSkeleton />}>
-        <ProjectDetailContent params={props.params} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<DetailPageSkeleton />}>
+      <ProjectDetailContent params={props.params} />
+    </Suspense>
   );
 }

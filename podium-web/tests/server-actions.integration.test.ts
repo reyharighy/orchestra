@@ -75,6 +75,7 @@ import {
 } from "../src/lib/auth/authorization";
 import { getUserOrganizations } from "../src/lib/auth/dashboard";
 import { getUnreadNotifications } from "../src/lib/auth/notifications";
+import { getTeamsPageData } from "../src/lib/auth/teams";
 import { getDb } from "../src/lib/db";
 import {
   accessGrant,
@@ -1410,5 +1411,39 @@ describeDb("server actions with a real database", () => {
         .from(workspaceAdmin)
         .where(eq(workspaceAdmin.workspaceId, workspaceOne.id)),
     ).toEqual([]);
+  });
+
+  it("loads teams page data for owners and workspace admins only", async () => {
+    const fixture = await createFixture();
+    actAs(fixture.owner);
+    const created = await runAction(createTeamAction, {
+      organizationId: fixture.org.id,
+      name: "Platform Agents",
+    });
+    expect(created.status).toBe("success");
+
+    await expect(
+      getTeamsPageData(fixture.owner.id, fixture.org.id),
+    ).resolves.toMatchObject({
+      organization: { id: fixture.org.id },
+      teams: [{ name: "Platform Agents" }],
+    });
+    await expect(
+      getTeamsPageData(fixture.workspaceAdminUser.id, fixture.org.id),
+    ).resolves.toMatchObject({
+      organization: { id: fixture.org.id },
+      teams: [{ name: "Platform Agents" }],
+    });
+    await expect(
+      getTeamsPageData(fixture.owner.id, "stale-organization-id"),
+    ).resolves.toMatchObject({
+      organization: { id: fixture.org.id },
+    });
+    await expect(
+      getTeamsPageData(fixture.plainMember.id, fixture.org.id),
+    ).resolves.toBeNull();
+    await expect(
+      getTeamsPageData(fixture.outsider.id, fixture.org.id),
+    ).resolves.toBeNull();
   });
 });

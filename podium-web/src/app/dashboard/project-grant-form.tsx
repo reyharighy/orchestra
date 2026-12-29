@@ -1,12 +1,22 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import { useId, useState } from "react";
 
-import { useToast } from "@/components/ui/toast-provider";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { selectFieldClass } from "@/components/ui/type";
 import type { GrantRole } from "@/lib/auth/permissions";
 
-import { setTeamGrantAction, type ActionState } from "./actions";
+import { setTeamGrantAction } from "./actions";
+import { useActionRunner } from "./action-form";
 
 export type ProjectGrantTeamOption = {
   id: string;
@@ -19,15 +29,6 @@ export type ProjectGrantWorkspaceGrant = {
   role: GrantRole;
 };
 
-const initialState: ActionState = {
-  status: "idle",
-  message: "",
-  nonce: 0,
-};
-
-const selectClass =
-  "min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-50 disabled:text-slate-500";
-
 function orderedRoles(workspaceRole: GrantRole | null): GrantRole[] {
   if (workspaceRole === "editor") return [];
   if (workspaceRole === "viewer") return ["editor"];
@@ -38,19 +39,20 @@ export function ProjectGrantForm({
   scopeId,
   teams,
   workspaceGrants,
+  onSuccess,
+  onCancel,
 }: {
   scopeId: string;
   teams: ProjectGrantTeamOption[];
   workspaceGrants: ProjectGrantWorkspaceGrant[];
+  onSuccess?: () => void;
+  onCancel?: () => void;
 }) {
-  const router = useRouter();
-  const toast = useToast();
-  const [state, formAction, isPending] = useActionState(
+  const baseId = useId();
+  const { formAction, isPending } = useActionRunner(
     setTeamGrantAction,
-    initialState,
+    onSuccess,
   );
-  const shownToastState = useRef<ActionState | null>(null);
-  const lastHandledNonce = useRef(0);
 
   const workspaceRoleFor = (id: string): GrantRole | null =>
     workspaceGrants.find((grant) => grant.teamId === id)?.role ?? null;
@@ -67,30 +69,17 @@ export function ProjectGrantForm({
   const selectedTeam = teams.find((team) => team.id === teamId);
   const selectedTeamName = selectedTeam?.name ?? "This team";
 
-  useEffect(() => {
-    if (
-      state.status === "success" &&
-      state.nonce !== lastHandledNonce.current
-    ) {
-      lastHandledNonce.current = state.nonce;
-      router.refresh();
-    }
-  }, [state, router]);
-
-  useEffect(() => {
-    if (state.status === "idle" || shownToastState.current === state) return;
-    shownToastState.current = state;
-    if (state.status === "error") {
-      toast.error(state.message);
-    } else {
-      toast.success(state.message);
-    }
-  }, [state, toast]);
-
   if (teams.length === 0) {
     return (
-      <p className="text-xs text-slate-500">
-        Create a team in the team registry before granting access.
+      <p className="text-sm text-muted-foreground">
+        Create a team in the{" "}
+        <Link
+          href="/dashboard/teams"
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          team registry
+        </Link>{" "}
+        before granting access.
       </p>
     );
   }
@@ -103,32 +92,35 @@ export function ProjectGrantForm({
   const canSubmit = availableRoles.length > 0;
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <p className="text-xs font-medium text-slate-700">
-        Add or raise access for {selectedTeamName} on this project
-      </p>
-      <p className="mt-1 text-[11px] leading-4 text-slate-500">
-        Project-specific grants only add access or raise the role for this
-        project. They never lower a workspace-wide grant.
-      </p>
-      <form action={formAction} className="mt-2 space-y-2.5">
+    <div className="grid gap-4">
+      <div>
+        <p className="text-sm font-medium">
+          Add or raise access for {selectedTeamName} on this project
+        </p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          Project-specific grants only add access or raise the role for this
+          project. They never lower a workspace-wide grant.
+        </p>
+      </div>
+
+      <form action={formAction} className="grid gap-4">
         <input type="hidden" name="scopeType" value="project" />
         <input type="hidden" name="scopeId" value={scopeId} />
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-1.5">
             <label
-              htmlFor={`project-grant-team-${scopeId}`}
-              className="block text-xs font-medium text-slate-700"
+              htmlFor={`${baseId}-team`}
+              className="text-sm text-foreground"
             >
               Team
             </label>
             <select
-              id={`project-grant-team-${scopeId}`}
+              id={`${baseId}-team`}
               name="teamId"
               value={teamId}
               disabled={isPending}
               onChange={(event) => handleTeamChange(event.target.value)}
-              className={selectClass}
+              className={selectFieldClass}
             >
               {teams.map((team) => (
                 <option key={team.id} value={team.id}>
@@ -137,20 +129,20 @@ export function ProjectGrantForm({
               ))}
             </select>
           </div>
-          <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="grid min-w-0 gap-1.5">
             <label
-              htmlFor={`project-grant-role-${scopeId}`}
-              className="block text-xs font-medium text-slate-700"
+              htmlFor={`${baseId}-role`}
+              className="text-sm text-foreground"
             >
               Project-specific role
             </label>
             <select
-              id={`project-grant-role-${scopeId}`}
+              id={`${baseId}-role`}
               name="role"
               value={effectiveRole ?? ""}
               disabled={isPending || !canSubmit}
               onChange={(event) => setRole(event.target.value as GrantRole)}
-              className={selectClass}
+              className={selectFieldClass}
             >
               {availableRoles.length === 0 ? (
                 <option value="">No higher role available</option>
@@ -168,29 +160,80 @@ export function ProjectGrantForm({
         {!canSubmit ? (
           <p
             role="status"
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs leading-5 text-slate-600"
+            className="border border-border bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground"
           >
             {selectedTeamName} already has editor access through the
             workspace-wide grant. Choose another team or manage it under
             Workspace-wide grants.
           </p>
         ) : workspaceRole === "viewer" ? (
-          <p className="text-[11px] leading-4 text-slate-500">
+          <p className="text-xs leading-5 text-muted-foreground">
             The workspace-wide grant gives viewer access. Adding editor here
             raises access for this project only.
           </p>
         ) : null}
 
-        <div className="pt-1">
-          <button
-            type="submit"
-            disabled={isPending || !canSubmit}
-            className="inline-flex shrink-0 items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-          >
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {onCancel ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPending}
+              onClick={onCancel}
+            >
+              Cancel
+            </Button>
+          ) : null}
+          <Button type="submit" disabled={isPending || !canSubmit}>
             {isPending ? "Saving…" : "Save project grant"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>
+  );
+}
+
+export function ProjectGrantDialog({
+  scopeId,
+  teams,
+  workspaceGrants,
+}: {
+  scopeId: string;
+  teams: ProjectGrantTeamOption[];
+  workspaceGrants: ProjectGrantWorkspaceGrant[];
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button
+        type="button"
+        size="sm"
+        onClick={() => setOpen(true)}
+        disabled={teams.length === 0}
+      >
+        <Plus aria-hidden="true" />
+        Add project grant
+      </Button>
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent className="max-w-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Add project grant</AlertDialogTitle>
+            <AlertDialogDescription>
+              Choose a team and the minimum role to add for this project.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {open ? (
+            <ProjectGrantForm
+              scopeId={scopeId}
+              teams={teams}
+              workspaceGrants={workspaceGrants}
+              onSuccess={() => setOpen(false)}
+              onCancel={() => setOpen(false)}
+            />
+          ) : null}
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

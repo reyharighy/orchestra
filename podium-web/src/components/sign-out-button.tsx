@@ -1,12 +1,20 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast-provider";
 import { authClient } from "@/lib/auth-client";
 
-export function SignOutButton() {
+export function SignOutButton({
+  iconOnly = false,
+  className,
+}: {
+  iconOnly?: boolean;
+  className?: string;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [isPending, setIsPending] = useState(false);
@@ -31,14 +39,33 @@ export function SignOutButton() {
     }
   }
 
+  if (iconOnly) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={handleSignOut}
+        disabled={isPending}
+        aria-label="Sign out"
+        title="Sign out"
+        className={className}
+      >
+        <LogOut />
+      </Button>
+    );
+  }
+
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="sm"
       onClick={handleSignOut}
       disabled={isPending}
-      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-slate-400"
+      className={className}
     >
       {isPending ? "Signing out…" : "Sign out"}
-    </button>
+    </Button>
   );
 }
