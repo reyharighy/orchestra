@@ -1,29 +1,29 @@
-# Swiss editorial UI/UX baseline
+# Baseline UI/UX editorial Swiss
 
-> **Working document.** This guide records Podium's Swiss editorial UI/UX baseline as it is implemented and refined.
+> **Dokumen kerja.** Panduan ini mencatat baseline UI/UX editorial Swiss Podium sebagaimana diimplementasikan dan disempurnakan.
 >
-> **Continues:** [`002-organization-resource-access-management.md`](./002-organization-resource-access-management.md). Dokumen 003 hanya mengubah lapisan UI/UX di atas kontrak fungsional 002; tidak mengubah aturan akses, skema data, atau kontrak server action.
+> **Melanjutkan:** [`002-organization-resource-access-management.md`](./002-organization-resource-access-management.md). Dokumen 003 hanya mengubah lapisan UI/UX di atas kontrak fungsional 002; tidak mengubah aturan akses, skema data, atau kontrak server action.
 
-- **Branch:** `feat/swiss-editorial-ui` (from updated `main` after 002)
-- **Date:** `2026-12-28`
-- **Status:** implemented baseline; iterative refinement in progress
+- **Branch:** `feat/swiss-editorial-ui` (dari `main` terbaru setelah 002)
+- **Tanggal:** `2026-12-28`
+- **Status:** baseline terimplementasi; penyempurnaan iteratif berjalan
 
-## Goal and scope
+## Tujuan dan ruang lingkup
 
-Replace Podium's mixed card-and-slate interface with one Swiss editorial baseline across the whole app:
+Ganti antarmuka campuran card-and-slate Podium dengan satu baseline editorial Swiss di seluruh aplikasi:
 
-- Shared visual language: small tracked uppercase eyebrow, one large figure, a quiet title or description, hairlines, and flat bordered rows instead of nested cards and shadows.
-- Neutral paper/ink tokens with Podium's existing dark accent (deep slate in light mode, lifted slate in dark mode). Gold is not adopted.
-- Light and dark themes with dark as the default, persisted per browser, with a header/sidebar toggle and the `d` hotkey outside typing targets.
-- Authenticated shell: persistent left sidebar with organization switcher, role-aware navigation, in-app notifications dropdown, account link, theme toggle, and sign out; mobile drawer.
-- Management UX: catalog frames, row action menus, dialogs for create/rename/delete/confirm actions, and server-action feedback preserved.
-- Dedicated catalog pages for workspaces and teams, plus workspace detail, project detail, organization settings, and profile.
-- Landing and authentication remain separate pages. Authentication pages share one editorial page frame instead of a combined slide view.
-- Concise English copy. Long explanations move to short descriptions or contextual help.
+- Bahasa visual bersama: eyebrow kecil huruf kapital dengan tracking, satu angka besar, judul atau deskripsi yang tenang, hairline, dan baris berbingkai datar alih-alih card bersarang dan bayangan.
+- Token kertas/tinta netral dengan aksen slate gelap Podium yang sudah ada (deep slate di light mode, lifted slate di dark mode). Emas tidak diadopsi.
+- Tema terang dan gelap dengan gelap sebagai default, disimpan per browser, dengan toggle di header/sidebar dan hotkey `d` di luar input teks.
+- Shell terautentikasi: sidebar kiri persisten dengan organization switcher, navigasi sadar-peran, dropdown notifikasi in-app, tautan akun, toggle tema, dan sign out; drawer mobile.
+- UX manajemen: catalog frame, row action menu, dialog untuk create/rename/delete/confirm, dan umpan balik server action dipertahankan.
+- Halaman katalog khusus untuk workspace dan team, plus detail workspace, detail project, organization settings, dan profile.
+- Landing dan autentikasi tetap halaman terpisah. Halaman autentikasi berbagi satu page frame editorial alih-alih slide view gabungan.
+- Copy bahasa Inggris yang ringkas. Penjelasan panjang dipindahkan ke deskripsi singkat atau bantuan kontekstual.
 
-Out of scope: authentication and authorization semantics, database schema, server-action contracts, route paths, OAuth providers, invitation lifecycle, and deferred AI-agent execution features. Existing server actions remain the mutation boundary; UI interaction changes must not bypass them.
+Di luar lingkup: semantik autentikasi dan otorisasi, skema database, kontrak server action, path route, provider OAuth, siklus undangan, dan fitur eksekusi AI-agent yang ditunda. Server action yang ada tetap menjadi batas mutasi; perubahan interaksi UI tidak boleh melewatinya.
 
-## Context carried from 002
+## Konteks yang dibawa dari 002
 
 Dokumen 002 adalah baseline fungsional yang dipakai UI ini. Hal-hal berikut dari 002 harus dipertahankan:
 
@@ -42,71 +42,71 @@ Dokumen 002 adalah baseline fungsional yang dipakai UI ini. Hal-hal berikut dari
 
 Referensi silang: 002 bagian _Key source map_, _Dashboard, routes, and session context_, _Data model and persistence_, dan _Verification_.
 
-## Visual baseline
+## Baseline visual
 
-- **Type:** Geist sans for UI, Geist Mono for slugs and identifiers. Eyebrow is 10px, uppercase, medium weight, 0.16em tracking, muted. Titles use `text-2xl font-medium tracking-tight`; the catalog figure uses `text-5xl leading-none font-medium tracking-tight tabular-nums`.
-- **Palette:** neutral oklch paper and ink tokens (`background`, `foreground`, `card`, `popover`, `secondary`, `muted`, `accent`, `border`, `input`, `destructive`) with Podium's deep slate accent for primary controls, active navigation rules, progress marks, and focus ring. Dark theme lifts the accent for contrast on near-black surfaces.
-- **Geometry:** `--radius: 0rem`; flat hairline surfaces, no decorative shadows except transient toasts/dialogs. Selected controls use the accent rule; hover uses a muted background shift.
-- **Theme:** `next-themes` class strategy, default dark, light toggle, no system theme, no transition flash.
-- **Motion:** 160ms ease `[0.4, 0, 0.2, 1]` for entering rows/panels/toasts, Radix dialog scale motion, reduced-motion short-circuit. Route-level spinners are not gold/decorative.
-- **Loading:** `workspace-skeleton` hairlines or an in-frame indeterminate mark; catalog figure shows a skeleton hairline until ready. Toasts remain transient and dismissible.
+- **Tipografi:** Geist sans untuk UI, Geist Mono untuk slug dan identifier. Eyebrow 10px, uppercase, medium weight, tracking 0.16em, muted. Judul memakai `text-2xl font-medium tracking-tight`; figure katalog memakai `text-5xl leading-none font-medium tracking-tight tabular-nums`.
+- **Palet:** token kertas dan tinta oklch netral (`background`, `foreground`, `card`, `popover`, `secondary`, `muted`, `accent`, `border`, `input`, `destructive`) dengan aksen deep slate Podium untuk kontrol utama, aturan navigasi aktif, progress mark, dan focus ring. Tema gelap mengangkat aksen untuk kontras di permukaan mendekati hitam.
+- **Geometri:** `--radius: 0rem`; permukaan hairline datar, tanpa bayangan dekoratif kecuali toast/dialog sementara. Kontrol terpilih memakai aksen sebagai aturan; hover memakai pergeseran latar muted.
+- **Tema:** strategi class `next-themes`, default gelap, toggle terang, tanpa tema sistem, tanpa flash transisi.
+- **Motion:** 160ms ease `[0.4, 0, 0.2, 1]` untuk baris/panel/toast yang masuk, motion skala dialog Radix, reduced-motion short-circuit. Spinner level route tidak emas/dekoratif.
+- **Loading:** hairline `workspace-skeleton` atau tanda indeterminate dalam frame; figure katalog menampilkan hairline skeleton sampai siap. Toast tetap sementara dan dapat ditutup.
 
-## Shell and navigation
+## Shell dan navigasi
 
-- `AppShell` client shell with 280px desktop sidebar and animated mobile drawer.
-- Sidebar order: Podium mark/wordmark, active organization switcher, role-aware navigation (Workspaces, Teams when allowed, Organization settings when allowed), notifications bell, then account block with profile link, active organization role, theme toggle, and sign out.
-- Notifications move out of the dashboard page into the shell's notifications dropdown; each unread item can be dismissed through the existing server action.
-- Organization switcher continues to call Better Auth `setActive` and refresh; stale or missing active session values fall back to the first organization without mutating the session.
-- Not-found state lives inside the authenticated shell with a link back to workspaces.
+- Shell client `AppShell` dengan sidebar desktop 280px dan drawer mobile beranimasi.
+- Urutan sidebar: mark/wordmark Podium, organization switcher aktif, navigasi sadar-peran (Workspaces, Teams bila diizinkan, Organization settings bila diizinkan), lonceng notifikasi, lalu blok akun dengan tautan profile, role organisasi aktif, toggle tema, dan sign out.
+- Notifikasi pindah dari halaman dashboard ke dropdown notifikasi shell; tiap item unread dapat di-dismiss lewat server action yang ada.
+- Organization switcher tetap memanggil Better Auth `setActive` dan refresh; nilai sesi aktif yang stale atau hilang fallback ke organisasi pertama tanpa memutasi sesi.
+- State not-found berada di dalam shell terautentikasi dengan tautan kembali ke workspaces.
 
-## Pages and interaction patterns
+## Halaman dan pola interaksi
 
-- **Landing (`/`):** separate editorial page with header, hero copy, primary account action, ruled organization/workspace/project layers, and a dark branded field. No combined slide into sign-in.
-- **Authentication pages:** `/sign-in-or-create`, `/forgot-password`, `/reset-password`, `/verify-email`, `/profile/set-password`, and `/invitations/[token]` share an editorial page frame with brand header, theme toggle, back link where appropriate, and hairline-separated content. All existing providers, tabs, cooldowns, and return paths stay intact.
-- **Dashboard (`/dashboard`):** workspaces catalog with count figure, concise description, single primary create action opening a dialog, row links and row action menus, empty state, and plain-member self-service membership state.
-- **Teams (`/dashboard/teams`):** organization-scoped teams catalog for users who can manage teams, with create dialog and row rename/delete dialogs.
-- **Workspace detail (`/dashboard/workspaces/[workspaceId]`):** header with back link, slug/role meta, and actions menu; hairline sections for workspace admins, workspace-wide grants, and projects. Assignment/grant/creation forms open in dialogs; removals and destructive actions use confirmation dialogs.
-- **Project detail (`/dashboard/projects/[projectId]`):** header with back link and actions menu; hairline sections for effective access, inherited workspace grants, and project-specific grants. Project grant form keeps the no-effect guard and opens in a dialog.
-- **Organization settings (`/dashboard/organizations/[organizationId]/settings`):** header with role badge; sections for organization details, members and ownership transfers, invitations, self membership, and owner-only organization deletion. Member role/transfer/removal operations use row menus; invitations use a dialog plus resend cooldown and revoke confirmation.
-- **Profile (`/profile`):** shared shell; editorial account header; sections for profile details, linked accounts, and password.
-- **Empty/loading/error surfaces:** all skeletons and editorials use tokens; unauthorized/missing detail resources keep the not-found response without leaking data.
+- **Landing (`/`):** halaman editorial terpisah dengan header, copy hero, aksi akun utama, lapisan organization/workspace/project bergaris, dan field bermerek gelap. Tidak ada slide gabungan ke sign-in.
+- **Halaman autentikasi:** `/sign-in-or-create`, `/forgot-password`, `/reset-password`, `/verify-email`, `/profile/set-password`, dan `/invitations/[token]` berbagi page frame editorial dengan header merek, toggle tema, tautan kembali bila perlu, dan konten dipisah hairline. Semua provider, tab, cooldown, dan return path yang ada tetap utuh.
+- **Dashboard (`/dashboard`):** katalog workspaces dengan figure jumlah, deskripsi ringkas, satu aksi create utama yang membuka dialog, tautan baris dan row action menu, state kosong, dan state keanggotaan self-service untuk plain member.
+- **Teams (`/dashboard/teams`):** katalog teams lingkup organisasi untuk pengguna yang boleh mengelola teams, dengan dialog create dan dialog rename/delete baris.
+- **Detail workspace (`/dashboard/workspaces/[workspaceId]`):** header dengan tautan kembali, meta slug/role, dan menu aksi; section hairline untuk workspace admin, grant lingkup workspace, dan project. Form penugasan/grant/pembuatan terbuka di dialog; penghapusan dan aksi destruktif memakai dialog konfirmasi.
+- **Detail project (`/dashboard/projects/[projectId]`):** header dengan tautan kembali dan menu aksi; section hairline untuk akses efektif, grant workspace yang diwarisi, dan grant khusus project. Form project grant mempertahankan guard no-effect dan terbuka di dialog.
+- **Organization settings (`/dashboard/organizations/[organizationId]/settings`):** header dengan role badge; section untuk detail organisasi, anggota dan transfer kepemilikan, undangan, keanggotaan sendiri, dan penghapusan organisasi khusus owner. Operasi role/transfer/removal anggota memakai row menu; undangan memakai dialog plus cooldown kirim ulang dan konfirmasi revoke.
+- **Profile (`/profile`):** shell bersama; header akun editorial; section untuk detail profil, akun tertaut, dan password.
+- **Permukaan empty/loading/error:** semua skeleton dan editorial memakai token; detail resource unauthorized/missing mempertahankan respons not-found tanpa membocorkan data.
 
-## Technical decisions
+## Keputusan teknis
 
-- Add UI dependencies for accessible primitives and theming: `next-themes`, `clsx`, `tailwind-merge`, `class-variance-authority`, `motion`, `@radix-ui/react-alert-dialog`, `@radix-ui/react-dropdown-menu`, and `@radix-ui/react-slot`.
-- Keep Next.js Cache Components patterns (`await io()` plus Suspense) and server actions. The dashboard layout loads the shell once (session, organizations, active role, permissions, and unread notifications); `getDashboardData` no longer loads notifications because the shell owns that data.
-- Share action submission behavior through one client runner (`useActionRunner`: toast, router refresh/redirect, pending state) used by inline forms, dialogs, row menus, and cooldown buttons. Dialog actions can navigate to a destination after success (for example, deleting a workspace returns to the workspaces catalog).
-- Dashboard mutation actions return result state only; the client runner refreshes the route after displaying feedback. Server actions no longer call `revalidatePath`, because an immediate layout RSC refresh masks success feedback by unmounting the row/dialog that triggered it. Profile actions keep their route-scoped revalidation.
-- Disabled the framework development indicator overlay so it does not cover the sidebar account block in development.
-- Shared date formatting uses UTC (`formatDateTimeUtc` / `formatDateUtc`) for invitation expiry, notifications, transfers, and team metadata.
-- No new database tables or authorization rules.
+- Tambah dependency UI untuk primitif aksesibel dan tematisasi: `next-themes`, `clsx`, `tailwind-merge`, `class-variance-authority`, `motion`, `@radix-ui/react-alert-dialog`, `@radix-ui/react-dropdown-menu`, dan `@radix-ui/react-slot`.
+- Pertahankan pola Next.js Cache Components (`await io()` plus Suspense) dan server action. Layout dashboard memuat shell sekali (sesi, organisasi, role aktif, permission, dan notifikasi unread); `getDashboardData` tidak lagi memuat notifikasi karena shell yang memiliki data itu.
+- Bagikan perilaku submit action lewat satu client runner (`useActionRunner`: toast, router refresh/redirect, pending state) yang dipakai form inline, dialog, row menu, dan tombol cooldown. Aksi dialog dapat bernavigasi ke tujuan setelah sukses (misalnya menghapus workspace kembali ke katalog workspaces).
+- Aksi mutasi dashboard hanya mengembalikan result state; client runner me-refresh route setelah menampilkan feedback. Server action tidak lagi memanggil `revalidatePath`, karena refresh RSC layout segera menutupi feedback sukses dengan meng-unmount baris/dialog pemicunya. Aksi profile mempertahankan revalidasi lingkup route-nya.
+- Nonaktifkan overlay development indicator framework agar tidak menutupi blok akun sidebar saat development.
+- Format tanggal bersama memakai UTC (`formatDateTimeUtc` / `formatDateUtc`) untuk kedaluwarsa undangan, notifikasi, transfer, dan metadata team.
+- Tidak ada tabel database atau aturan otorisasi baru.
 
-## Implementation status
+## Status implementasi
 
-- [x] Design tokens, theme provider, theme hotkey, and shared UI primitives
-- [x] Application shell, organization switcher, notifications dropdown, and dashboard layout
-- [x] Dashboard catalog, teams page, workspace detail, project detail, organization settings
-- [x] Profile, landing, authentication pages, invitations, not-found, loading states
-- [x] Test updates and new UI coverage (`ui-system.test.tsx`, detail/dashboard test updates, teams loader integration coverage)
-- [x] Formatting, lint, typecheck, tests, build, and browser verification
+- [x] Token desain, theme provider, hotkey tema, dan primitif UI bersama
+- [x] Shell aplikasi, organization switcher, dropdown notifikasi, dan layout dashboard
+- [x] Katalog dashboard, halaman teams, detail workspace, detail project, organization settings
+- [x] Profile, landing, halaman autentikasi, undangan, not-found, state loading
+- [x] Update test dan cakupan UI baru (`ui-system.test.tsx`, update test detail/dashboard, cakupan integrasi loader teams)
+- [x] Formatting, lint, typecheck, test, build, dan verifikasi browser
 
-## Key implementation notes
+## Catatan implementasi utama
 
-- Tokens live in `src/app/globals.css`; accent uses Podium's dark slate (`--primary`, `--mark`, `--mark-field`) with a lifted slate variant in dark mode.
-- Primitives live under `src/components/ui/` (`button`, `alert-dialog`, `dropdown-menu`, `catalog-frame`, `page-header`, `section`, `capsule-badge`, `mode-toggle`, `toast-provider`, `type`).
-- Shell and auth frame: `src/components/app-shell.tsx`, `app-shell-frame.tsx`, `auth-shell.tsx`, `app-logo.tsx`, `brand-field.tsx`, `role-badge.tsx`, `src/lib/auth/shell.ts`, `src/app/dashboard/layout.tsx`.
-- Dashboard actions: `src/app/dashboard/action-form.tsx` (runner and inline form), `action-dialog.tsx`, `row-action-menu.tsx`, `notification-menu.tsx`, `project-grant-form.tsx`.
-- Views: `dashboard-view.tsx`, `teams-view.tsx`, `teams/page.tsx`, `workspace-detail-view.tsx`, `project-detail-view.tsx`, `organization-settings-view.tsx`, `detail-views.tsx`, `dashboard/not-found.tsx`, root `not-found.tsx`.
-- Teams loader: `src/lib/auth/teams.ts` (`getTeamsPageData`); shared UTC date helpers: `src/lib/format-date.ts`.
+- Token ada di `src/app/globals.css`; aksen memakai slate gelap Podium (`--primary`, `--mark`, `--mark-field`) dengan varian lifted slate di dark mode.
+- Primitif ada di bawah `src/components/ui/` (`button`, `alert-dialog`, `dropdown-menu`, `catalog-frame`, `page-header`, `section`, `capsule-badge`, `mode-toggle`, `toast-provider`, `type`).
+- Shell dan auth frame: `src/components/app-shell.tsx`, `app-shell-frame.tsx`, `auth-shell.tsx`, `app-logo.tsx`, `brand-field.tsx`, `role-badge.tsx`, `src/lib/auth/shell.ts`, `src/app/dashboard/layout.tsx`.
+- Aksi dashboard: `src/app/dashboard/action-form.tsx` (runner dan inline form), `action-dialog.tsx`, `row-action-menu.tsx`, `notification-menu.tsx`, `project-grant-form.tsx`.
+- View: `dashboard-view.tsx`, `teams-view.tsx`, `teams/page.tsx`, `workspace-detail-view.tsx`, `project-detail-view.tsx`, `organization-settings-view.tsx`, `detail-views.tsx`, `dashboard/not-found.tsx`, `not-found.tsx` root.
+- Loader teams: `src/lib/auth/teams.ts` (`getTeamsPageData`); helper tanggal UTC bersama: `src/lib/format-date.ts`.
 
-## Verification
+## Verifikasi
 
-- `pnpm format`, `pnpm check` (`eslint`, `next typegen && tsc --noEmit`, Prettier check) pass.
-- `pnpm test` with `DATABASE_URL` loaded from `.env.development`: **14 test files, 249 tests pass**. Coverage includes the new ActionDialog, RowActionMenu, AppShell, notification dropdown, TeamsView, project grant dialog, workspace self-removal dialog, and `getTeamsPageData` loader behavior alongside all existing domain/integration/server-action suites.
-- `pnpm build` passes with the full route table including `/dashboard/teams`.
-- Browser verification against the running development stack passed 10 scenario groups with no page or console errors: landing dark/light and theme toggle, separate auth route, shell/organization context/notifications dropdown dismiss, workspace create/rename via dialogs and row menu, workspace detail, teams create/rename, workspace-wide and project-specific grants with effective access, organization settings and invite dialog, profile, not-found inside shell, invalid invitation page, light dashboard, and mobile drawer. Verification created only isolated temporary user/organization/session/notification records and removed all of them afterward; pre-existing data was untouched. Screenshots are kept outside the repository for review.
+- `pnpm format`, `pnpm check` (`eslint`, `next typegen && tsc --noEmit`, Prettier check) lulus.
+- `pnpm test` dengan `DATABASE_URL` dari `.env.development`: **14 file test, 249 test lulus**. Cakupan mencakup ActionDialog, RowActionMenu, AppShell, dropdown notifikasi, TeamsView, dialog project grant, dialog self-removal workspace, dan perilaku loader `getTeamsPageData` yang baru, bersama seluruh suite domain/integrasi/server-action yang ada.
+- `pnpm build` lulus dengan tabel route lengkap termasuk `/dashboard/teams`.
+- Verifikasi browser terhadap stack development yang berjalan lulus 10 grup skenario tanpa error halaman atau console: landing gelap/terang dan toggle tema, route auth terpisah, dismiss shell/organization context/notifications dropdown, create/rename workspace lewat dialog dan row menu, detail workspace, create/rename teams, grant lingkup workspace dan khusus project dengan akses efektif, organization settings dan dialog undangan, profile, not-found di dalam shell, halaman undangan tidak valid, dashboard terang, dan drawer mobile. Verifikasi hanya membuat record user/organization/session/notification sementara yang terisolasi dan menghapus semuanya setelahnya; data yang sudah ada tidak tersentuh. Screenshot disimpan di luar repositori untuk review.
 
-## Deferred and iteration notes
+## Catatan tertunda dan iterasi
 
-- Future iterations can refine wording, density, and screen-specific interactions once the baseline is in use.
-- No audit/history storage, personal organizations, project admins, human team membership, or direct user grants are introduced here.
+- Iterasi mendatang dapat menyempurnakan wording, kepadatan, dan interaksi per layar setelah baseline digunakan.
+- Tidak ada penyimpanan audit/riwayat, organisasi personal, project admin, human team membership, atau direct user grant yang diperkenalkan di sini.
